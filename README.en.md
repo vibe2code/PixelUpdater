@@ -14,6 +14,7 @@ The app is installed as a Magisk, KernelSU or APatch module and runs as a system
 - Background update checks and notifications
 - Skip optional post-install scripts to finish faster
 - Disable verity and verification, or verity only (off by default)
+- The app updates itself: new versions are installed in the background and start working after a reboot. This can be turned off in the settings
 - Material 3 Expressive interface in English, Russian and Ukrainian
 
 ## Requirements

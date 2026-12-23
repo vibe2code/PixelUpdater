@@ -259,4 +259,22 @@
     <string name="logs_clear_all_message">Удалить все файлы логов?</string>
     <string name="logs_clear_one_message">Удалить %1$s?</string>
     <string name="logs_cleared_failed">Не удалось очистить лог</string>
+
+    <!-- Updates of the app itself -->
+    <string name="app_update_name">Обновление приложения</string>
+    <string name="app_update_idle">Нажмите, чтобы проверить, вышла ли новая версия Pixel Updater.</string>
+    <string name="app_update_checking">Ищем новую версию…</string>
+    <string name="app_update_up_to_date">Установлена последняя версия.</string>
+    <string name="app_update_available">Доступна версия %1$s. Нажмите, чтобы установить.</string>
+    <string name="app_update_downloading">Загрузка версии %1$s: %2$d%%</string>
+    <string name="app_update_installing">Установка версии %1$s…</string>
+    <string name="app_update_installed">Версия %1$s установлена и включится после перезагрузки.</string>
+    <string name="app_update_check_failed">Не удалось проверить. Нажмите, чтобы повторить.</string>
+    <string name="app_update_install_failed">Не удалось установить новую версию. Нажмите, чтобы повторить.</string>
+    <string name="app_auto_update_name">Автообновление приложения</string>
+    <string name="app_auto_update_desc">Загружать и устанавливать новые версии Pixel Updater в фоне. Они включаются после перезагрузки.</string>
+    <string name="app_update_reboot_title">Перезагрузить сейчас?</string>
+    <string name="app_update_reboot_message">Новая версия Pixel Updater включится после перезагрузки.</string>
+    <string name="app_update_notification_installed">Установлена новая версия Pixel Updater</string>
+    <string name="app_update_notification_available">Доступна новая версия Pixel Updater</string>
 </resources>

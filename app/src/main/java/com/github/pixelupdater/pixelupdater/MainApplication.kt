@@ -11,6 +11,7 @@ package com.github.pixelupdater.pixelupdater
 import android.app.Application
 import android.content.Context
 import android.util.Log
+import com.github.pixelupdater.pixelupdater.selfupdate.AppUpdateJob
 import com.github.pixelupdater.pixelupdater.updater.UpdaterJob
 import com.github.pixelupdater.pixelupdater.updater.UpdaterState
 import com.google.android.material.color.DynamicColors
@@ -78,6 +79,7 @@ class MainApplication : Application() {
         }
 
         UpdaterJob.schedulePeriodic(this, false)
+        AppUpdateJob.schedule(this)
     }
 
     override fun onTerminate() {

@@ -57,6 +57,8 @@ import com.github.pixelupdater.pixelupdater.Preferences
 import com.github.pixelupdater.pixelupdater.R
 import com.github.pixelupdater.pixelupdater.dialog.OtaUrlDialogFragment
 import com.github.pixelupdater.pixelupdater.updater.UpdaterJob
+import com.github.pixelupdater.pixelupdater.selfupdate.AppUpdateUi
+import com.github.pixelupdater.pixelupdater.selfupdate.AppUpdater
 import com.github.pixelupdater.pixelupdater.updater.UpdaterThread
 import com.github.pixelupdater.pixelupdater.view.CardShapePreferenceGroupAdapter
 import com.github.pixelupdater.pixelupdater.view.GroupedPreferenceDecoration
@@ -91,6 +93,7 @@ class SettingsFragment : PreferenceFragmentCompat(), Preference.OnPreferenceClic
 
     private lateinit var prefs: Preferences
     private lateinit var prefVersion: Preference
+    private lateinit var prefAppUpdate: Preference
     private lateinit var prefOpenLogDir: Preference
     private lateinit var prefOtaUrl: Preference
     private lateinit var prefOtaLocalFile: Preference
@@ -207,6 +210,9 @@ class SettingsFragment : PreferenceFragmentCompat(), Preference.OnPreferenceClic
         prefVersion = findPreference(Preferences.PREF_VERSION)!!
         prefVersion.onPreferenceClickListener = this
 
+        prefAppUpdate = findPreference(Preferences.PREF_APP_UPDATE)!!
+        prefAppUpdate.onPreferenceClickListener = this
+
         prefOpenLogDir = findPreference(Preferences.PREF_OPEN_LOG_DIR)!!
         prefOpenLogDir.onPreferenceClickListener = this
 
@@ -300,6 +306,14 @@ class SettingsFragment : PreferenceFragmentCompat(), Preference.OnPreferenceClic
                 // Asking for root is only reported once (on the transition), so
                 // opening this page without root stays quiet.
                 UpdaterJob.scheduleImmediate(appContext, UpdaterThread.Action.NO_ROOT)
+            }
+        }
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                AppUpdater.state.collect { state ->
+                    prefAppUpdate.summary = AppUpdateUi.summary(context, state)
+                }
             }
         }
 
@@ -715,6 +729,10 @@ class SettingsFragment : PreferenceFragmentCompat(), Preference.OnPreferenceClic
             prefVersion -> {
                 val uri = Uri.parse(BuildConfig.PROJECT_URL)
                 startActivity(Intent(Intent.ACTION_VIEW, uri))
+                return true
+            }
+            prefAppUpdate -> {
+                AppUpdateUi.perform(this)
                 return true
             }
             prefOpenLogDir -> {

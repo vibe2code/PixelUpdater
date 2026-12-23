@@ -13,4 +13,14 @@
             <certificates src="system"/>
         </trust-anchors>
     </base-config>
+
+    <!-- New versions of the app are installed with root, so the connection they
+         come over does not get any of the leniency above. -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">github.com</domain>
+        <domain includeSubdomains="true">githubusercontent.com</domain>
+        <trust-anchors>
+            <certificates src="system"/>
+        </trust-anchors>
+    </domain-config>
 </network-security-config>

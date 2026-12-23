@@ -175,6 +175,11 @@ android {
         // Local commits are never pushed, so a per-commit link would 404. The
         // version row opens the project itself.
         buildConfigField("String", "PROJECT_URL", "\"$projectUrl\"")
+
+        // Where the app looks for new versions of itself, and the only place it
+        // accepts them from.
+        buildConfigField("String", "APP_UPDATE_URL", "\"$projectUrl/raw/update-links/release.json\"")
+        buildConfigField("String", "APP_DOWNLOAD_PREFIX", "\"$projectUrl/releases/download/\"")
     }
     sourceSets {
         getByName("main") {

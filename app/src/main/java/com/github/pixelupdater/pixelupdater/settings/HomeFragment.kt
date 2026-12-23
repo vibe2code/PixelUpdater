@@ -39,6 +39,8 @@ import com.github.pixelupdater.pixelupdater.R
 import com.github.pixelupdater.pixelupdater.databinding.DialogInstallBinding
 import com.github.pixelupdater.pixelupdater.databinding.FragmentHomeBinding
 import com.github.pixelupdater.pixelupdater.databinding.HomeRowBinding
+import com.github.pixelupdater.pixelupdater.selfupdate.AppUpdateUi
+import com.github.pixelupdater.pixelupdater.selfupdate.AppUpdater
 import com.github.pixelupdater.pixelupdater.updater.OtaPaths
 import com.github.pixelupdater.pixelupdater.updater.UpdateEngineStatus
 import com.github.pixelupdater.pixelupdater.updater.UpdaterJob
@@ -83,6 +85,7 @@ class HomeFragment : Fragment() {
     private lateinit var prefs: Preferences
     private lateinit var header: HeaderController
 
+    private lateinit var rowAppUpdate: Row
     private lateinit var rowRevert: Row
     private lateinit var rowAndroidVersion: Row
     private lateinit var rowSystemVersion: Row
@@ -267,6 +270,10 @@ class HomeFragment : Fragment() {
     }
 
     private fun setUpRows() {
+        rowAppUpdate = addRow(binding.checkRows, R.drawable.ic_app_update, IconTone.PRIMARY)
+        rowAppUpdate.title = getString(R.string.app_update_name)
+        rowAppUpdate.onClick { AppUpdateUi.perform(this) }
+
         rowRevert = addRow(binding.checkRows, R.drawable.ic_revert_completed, IconTone.TERTIARY)
         rowRevert.title = getString(R.string.pref_revert_completed_name)
         rowRevert.summary = getString(R.string.pref_revert_completed_desc)
@@ -300,6 +307,15 @@ class HomeFragment : Fragment() {
         // Without root the state cannot be read, so show "Unknown" rather than
         // an empty row.
         updateVbmeta(null)
+
+        updateAppRow(AppUpdater.state.value)
+        AppUpdater.checkOnce(requireContext())
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                AppUpdater.state.collect { updateAppRow(it) }
+            }
+        }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -342,6 +358,17 @@ class HomeFragment : Fragment() {
         }
     }
 
+    /** The row about the app itself is only there when it has something to say. */
+    private fun updateAppRow(state: AppUpdater.State) {
+        rowAppUpdate.summary = AppUpdateUi.summary(requireContext(), state)
+
+        val visibility = if (AppUpdateUi.isWorthShowing(state)) View.VISIBLE else View.GONE
+        if (rowAppUpdate.card.visibility != visibility) {
+            rowAppUpdate.card.visibility = visibility
+            applyGroupShape(binding.checkRows)
+        }
+    }
+
     private fun addRow(
         container: LinearLayout,
         iconRes: Int,
@@ -366,12 +393,13 @@ class HomeFragment : Fragment() {
      */
     private fun applyGroupShape(container: LinearLayout) {
         val density = resources.displayMetrics.density
-        val last = container.childCount - 1
+        val cards = (0 until container.childCount)
+            .mapNotNull { container.getChildAt(it) as? MaterialCardView }
+            .filter { it.visibility == View.VISIBLE }
 
-        for (i in 0..last) {
-            val card = container.getChildAt(i) as? MaterialCardView ?: continue
+        for ((i, card) in cards.withIndex()) {
             card.shapeAppearanceModel =
-                GroupedCards.shape(density, isFirst = i == 0, isLast = i == last)
+                GroupedCards.shape(density, isFirst = i == 0, isLast = i == cards.lastIndex)
         }
     }
 

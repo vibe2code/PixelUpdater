@@ -264,4 +264,22 @@
     <string name="logs_clear_one_message">Delete %1$s?</string>
     <string name="logs_cleared_failed">Could not clear the log</string>
     <string name="pref_header_install">Installing</string>
+
+    <!-- Updates of the app itself -->
+    <string name="app_update_name">App update</string>
+    <string name="app_update_idle">Tap to check for a new version of Pixel Updater.</string>
+    <string name="app_update_checking">Checking for a new version…</string>
+    <string name="app_update_up_to_date">You have the latest version.</string>
+    <string name="app_update_available">Version %1$s is available. Tap to install it.</string>
+    <string name="app_update_downloading">Downloading version %1$s: %2$d%%</string>
+    <string name="app_update_installing">Installing version %1$s…</string>
+    <string name="app_update_installed">Version %1$s is installed. Reboot to start using it.</string>
+    <string name="app_update_check_failed">Could not check for a new version. Tap to try again.</string>
+    <string name="app_update_install_failed">Could not install the new version. Tap to try again.</string>
+    <string name="app_auto_update_name">Update the app automatically</string>
+    <string name="app_auto_update_desc">Download and install new versions of Pixel Updater in the background. They start working after a reboot.</string>
+    <string name="app_update_reboot_title">Reboot now?</string>
+    <string name="app_update_reboot_message">The new version of Pixel Updater starts working after a reboot.</string>
+    <string name="app_update_notification_installed">New version of Pixel Updater installed</string>
+    <string name="app_update_notification_available">New version of Pixel Updater available</string>
 </resources>

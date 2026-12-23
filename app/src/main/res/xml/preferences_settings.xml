@@ -209,6 +209,22 @@
         app:iconSpaceReserved="false">
 
         <Preference
+            app:key="app_update"
+            app:persistent="false"
+            app:title="@string/app_update_name"
+            app:summary="@string/app_update_idle"
+            app:icon="@drawable/ic_app_update"
+            app:iconSpaceReserved="true" />
+
+        <SwitchPreferenceCompat
+            app:key="app_auto_update"
+            app:defaultValue="true"
+            app:title="@string/app_auto_update_name"
+            app:summary="@string/app_auto_update_desc"
+            app:icon="@drawable/ic_automatic_check"
+            app:iconSpaceReserved="true" />
+
+        <Preference
             app:key="version"
             app:persistent="false"
             app:title="@string/pref_version_name"

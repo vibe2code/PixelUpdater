@@ -42,6 +42,9 @@ class Notifications(
         const val ID_INDEXED = 3
         const val ID_PREPARING = 4
 
+        // Far away from the indexed alerts, which count up from ID_INDEXED.
+        const val ID_APP_UPDATE = 1000
+
         // https://stackoverflow.com/a/57769424/434343
         fun areEnabled(context: Context): Boolean {
             val notificationManager = context.getSystemService(NotificationManager::class.java)
@@ -254,6 +257,44 @@ class Notifications(
         }
 
         notificationManager.notify(id ?: ID_ALERT, notification)
+    }
+
+    /** Tell the user about a new version of the app itself. */
+    fun sendAppUpdateNotification(@StringRes title: Int, text: String, offerReboot: Boolean) {
+        val openApp = PendingIntent.getActivity(
+            context,
+            0,
+            Intent(context, SettingsActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val notification = Notification.Builder(context, CHANNEL_ID_CHECK).run {
+            setContentTitle(context.getString(title))
+            setContentText(text)
+            style = Notification.BigTextStyle().bigText(text)
+            setSmallIcon(getSafeIcon(R.drawable.ic_notifications))
+            setContentIntent(openApp)
+            setAutoCancel(true)
+            setOnlyAlertOnce(true)
+
+            if (offerReboot) {
+                val reboot = PendingIntent.getService(
+                    context,
+                    ID_APP_UPDATE,
+                    UpdaterService.createRebootIntent(context),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+                addAction(Notification.Action.Builder(
+                    null,
+                    context.getString(R.string.notification_action_reboot),
+                    reboot,
+                ).build())
+            }
+
+            build()
+        }
+
+        notificationManager.notify(ID_APP_UPDATE, notification)
     }
 
     /**

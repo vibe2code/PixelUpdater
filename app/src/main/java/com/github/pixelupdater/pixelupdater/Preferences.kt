@@ -53,8 +53,14 @@ class Preferences(context: Context) {
         const val PREF_VERITY_ONLY = "verity_only"
         const val PREF_CREATE_SUPPORT_FILE = "create_support_file"
         const val PREF_LANGUAGE = "language"
+        const val PREF_APP_UPDATE = "app_update"
+        const val PREF_APP_AUTO_UPDATE = "app_auto_update"
 
         // Not associated with a UI preference
+        private const val PREF_APP_UPDATE_NOTIFIED = "app_update_notified"
+        private const val PREF_STAGED_APP_VERSION = "staged_app_version"
+        private const val PREF_STAGED_APP_VERSION_CODE = "staged_app_version_code"
+        private const val PREF_STAGED_APP_BOOT_COUNT = "staged_app_boot_count"
         private const val PREF_LAST_CHECK_AT = "last_check_at"
 
         private const val PREF_OTA_CACHE = "ota_cache"
@@ -86,6 +92,32 @@ class Preferences(context: Context) {
     var language: String
         get() = prefs.getString(PREF_LANGUAGE, AppLocale.DEFAULT)!!
         set(value) = prefs.edit { putString(PREF_LANGUAGE, AppLocale.sanitize(value)) }
+
+    /** Whether new versions of the app itself are installed in the background. */
+    var appAutoUpdate: Boolean
+        get() = prefs.getBoolean(PREF_APP_AUTO_UPDATE, true)
+        set(enabled) = prefs.edit { putBoolean(PREF_APP_AUTO_UPDATE, enabled) }
+
+    /** Version code of the last app version the user was notified about. */
+    var appUpdateNotified: Int
+        get() = prefs.getInt(PREF_APP_UPDATE_NOTIFIED, 0)
+        set(versionCode) = prefs.edit { putInt(PREF_APP_UPDATE_NOTIFIED, versionCode) }
+
+    /** App version that has been installed and waits for a reboot. */
+    val stagedAppVersion: String
+        get() = prefs.getString(PREF_STAGED_APP_VERSION, "")!!
+    val stagedAppVersionCode: Int
+        get() = prefs.getInt(PREF_STAGED_APP_VERSION_CODE, 0)
+
+    /** The device's boot count when [stagedAppVersion] was installed. */
+    val stagedAppBootCount: Int
+        get() = prefs.getInt(PREF_STAGED_APP_BOOT_COUNT, 0)
+
+    fun setStagedApp(version: String, versionCode: Int, bootCount: Int) = prefs.edit {
+        putString(PREF_STAGED_APP_VERSION, version)
+        putInt(PREF_STAGED_APP_VERSION_CODE, versionCode)
+        putInt(PREF_STAGED_APP_BOOT_COUNT, bootCount)
+    }
 
     var isDebugMode: Boolean
         get() = prefs.getBoolean(PREF_DEBUG_MODE, false)

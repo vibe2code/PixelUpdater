@@ -117,6 +117,11 @@
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <service
+            android:name=".selfupdate.AppUpdateJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <service
             android:name=".updater.UpdaterService"
             android:foregroundServiceType="specialUse"
             android:exported="false">
