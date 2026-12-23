@@ -146,7 +146,7 @@ val gitVersionCode = getVersionCode(gitVersionTriple)
 val gitVersionName = getVersionName(git, gitVersionTriple)
 val gitBranch = git.repository.branch
 
-val projectUrl = "https://github.com/huoren-release/PixelUpdater"
+val projectUrl = "https://github.com/vibe2code/PixelUpdater"
 val applicationIdValue = "com.github.pixelupdater.pixelupdater"
 
 val extraDir = layout.buildDirectory.map { it.dir("extra") }
@@ -167,7 +167,7 @@ android {
         versionName = gitVersionName
         androidResources {
             localeFilters.addAll(listOf(
-                "en", "ru", "uk", "zh-rCN"
+                "en", "ru", "uk"
             ))
         }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

@@ -10,4 +10,10 @@
 		<item>Щотижня</item>
 		<item>Щомісяця</item>
 	</string-array>
+	<string-array name="pref_language_entries">
+		<item>Як у системі</item>
+		<item>Русский</item>
+		<item>Українська</item>
+		<item>English</item>
+	</string-array>
 </resources>

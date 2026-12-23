@@ -15,7 +15,7 @@ import android.util.Log
 import java.util.Locale
 
 /**
- * Per-app language handling. The app ships with en, ru, uk and zh-rCN. The
+ * Per-app language handling. The app ships with en, ru and uk. The
  * system's own per-app locale API is not honoured for this app (it is installed
  * as a privileged system app, where `LocaleManager.setApplicationLocales()`
  * silently does nothing), so the language is forced by overriding the resources
@@ -25,24 +25,14 @@ object AppLocale {
     const val SYSTEM = "system"
     const val DEFAULT = SYSTEM
 
-    /** What the language preference defaulted to before it followed the system. */
-    private const val LEGACY_DEFAULT = "zh-CN"
-
     private const val TAG = "AppLocale"
-    private val SUPPORTED = setOf(SYSTEM, "zh-CN", "en", "ru", "uk")
+    private val SUPPORTED = setOf(SYSTEM, "en", "ru", "uk")
 
     fun sanitize(value: String?): String =
         if (value != null && value in SUPPORTED) value else DEFAULT
 
-    /**
-     * Maps any locale to the closest one the app actually ships resources for.
-     *
-     * Only `zh-rCN` exists for Chinese, so `zh-SG`, `zh-HK` or `zh-TW` would
-     * otherwise fall through to the default (English) resources. Traditional
-     * Chinese users getting Simplified Chinese is far better than English.
-     */
+    /** Maps a locale to the one the app ships resources for, if any. */
     private fun supportedFor(locale: Locale): String? = when (locale.language) {
-        "zh" -> "zh-CN"
         "en" -> "en"
         "ru" -> "ru"
         "uk" -> "uk"
@@ -123,7 +113,7 @@ object AppLocale {
         val stored = sanitize(Preferences(base).language)
 
         // "Follow the system" still has to be resolved to a locale the app has
-        // resources for, otherwise a zh-SG system silently ends up in English.
+        // resources for, otherwise a second system language would never be used.
         val value = if (stored == SYSTEM) resolveSystem(base) ?: return base else stored
 
         return try {
@@ -142,25 +132,18 @@ object AppLocale {
         }
     }
 
-    /**
-     * Older versions defaulted to Simplified Chinese and stored that value as
-     * soon as the settings page was opened, so it does not mean that the user
-     * picked it. Switch those installs to the system language once, unless the
-     * system itself is in Chinese.
-     */
-    fun migrateDefault(context: Context) {
-        val prefs = Preferences(context)
-        if (prefs.languageMigrated) {
-            return
-        }
-
-        if (prefs.language == LEGACY_DEFAULT && resolveSystem(context) != LEGACY_DEFAULT) {
-            Log.i(TAG, "Switching from the old default language to the system language")
-            prefs.language = SYSTEM
-        }
-        prefs.languageMigrated = true
-    }
-
     /** Applies the stored preference, which defaults to the system language. */
-    fun applyStored(context: Context) = apply(context, Preferences(context).language)
+    fun applyStored(context: Context) {
+        val prefs = Preferences(context)
+        val value = sanitize(prefs.language)
+
+        // A language that is no longer shipped falls back to the default. Store
+        // that, so the settings page does not show an empty value.
+        if (value != prefs.language) {
+            Log.i(TAG, "Language '${prefs.language}' is not available, using '$value'")
+            prefs.language = value
+        }
+
+        apply(context, value)
+    }
 }

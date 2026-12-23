@@ -752,7 +752,7 @@ class SettingsFragment : PreferenceFragmentCompat(), Preference.OnPreferenceClic
      *
      * There is no single intent every file manager answers to: DocumentsUI wants
      * a SAF document URI with `vnd.android.document/directory`, others take
-     * `resource/folder` or `inode/directory`, and the Chinese managers (MT
+     * `resource/folder` or `inode/directory`, and some managers (MT
      * Manager and friends) only register `file://` URIs. So every flavour is
      * probed and every app that answers is handed to the platform chooser as an
      * explicit target. The dialog itself stays the platform's own.

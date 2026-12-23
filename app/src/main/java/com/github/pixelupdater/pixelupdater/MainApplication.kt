@@ -60,7 +60,6 @@ class MainApplication : Application() {
         DynamicColors.applyToActivitiesIfAvailable(this)
 
         // Interface language (defaults to the system language)
-        AppLocale.migrateDefault(this)
         AppLocale.applyStored(this)
 
         Notifications(this).updateChannels()
