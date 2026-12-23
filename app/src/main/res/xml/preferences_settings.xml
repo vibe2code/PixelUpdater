@@ -41,7 +41,7 @@
 
         <ListPreference
             app:key="language"
-            app:defaultValue="zh-CN"
+            app:defaultValue="system"
             app:title="@string/pref_language_name"
             app:summary="@string/pref_language_desc"
             app:entries="@array/pref_language_entries"

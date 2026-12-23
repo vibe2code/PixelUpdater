@@ -55,6 +55,7 @@ class Preferences(context: Context) {
         const val PREF_LANGUAGE = "language"
 
         // Not associated with a UI preference
+        private const val PREF_LANGUAGE_MIGRATED = "language_migrated"
         private const val PREF_LAST_CHECK_AT = "last_check_at"
 
         private const val PREF_OTA_CACHE = "ota_cache"
@@ -81,11 +82,16 @@ class Preferences(context: Context) {
 
     /**
      * Language override for the app interface: [AppLocale.SYSTEM] or a BCP-47
-     * tag. Defaults to Simplified Chinese.
+     * tag. Defaults to the system language.
      */
     var language: String
         get() = prefs.getString(PREF_LANGUAGE, AppLocale.DEFAULT)!!
         set(value) = prefs.edit { putString(PREF_LANGUAGE, AppLocale.sanitize(value)) }
+
+    /** Whether [AppLocale.migrateDefault] has already run. */
+    var languageMigrated: Boolean
+        get() = prefs.getBoolean(PREF_LANGUAGE_MIGRATED, false)
+        set(value) = prefs.edit { putBoolean(PREF_LANGUAGE_MIGRATED, value) }
 
     var isDebugMode: Boolean
         get() = prefs.getBoolean(PREF_DEBUG_MODE, false)

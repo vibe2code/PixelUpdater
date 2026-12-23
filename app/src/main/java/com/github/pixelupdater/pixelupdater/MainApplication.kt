@@ -59,7 +59,8 @@ class MainApplication : Application() {
         // Enable Material You colors
         DynamicColors.applyToActivitiesIfAvailable(this)
 
-        // Interface language (defaults to Simplified Chinese)
+        // Interface language (defaults to the system language)
+        AppLocale.migrateDefault(this)
         AppLocale.applyStored(this)
 
         Notifications(this).updateChannels()

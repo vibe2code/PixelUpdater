@@ -23,7 +23,10 @@ import java.util.Locale
  */
 object AppLocale {
     const val SYSTEM = "system"
-    const val DEFAULT = "zh-CN"
+    const val DEFAULT = SYSTEM
+
+    /** What the language preference defaulted to before it followed the system. */
+    private const val LEGACY_DEFAULT = "zh-CN"
 
     private const val TAG = "AppLocale"
     private val SUPPORTED = setOf(SYSTEM, "zh-CN", "en", "ru", "uk")
@@ -46,9 +49,20 @@ object AppLocale {
         else -> null
     }
 
+    /**
+     * The system's own language list. The configuration of a context cannot be
+     * used for this: it starts with the per-app locale once one has been set.
+     */
+    private fun systemLocales(context: Context): LocaleList = try {
+        context.getSystemService(LocaleManager::class.java)?.systemLocales
+    } catch (e: Exception) {
+        Log.w(TAG, "Failed to query system locales", e)
+        null
+    } ?: context.resources.configuration.locales
+
     /** The app locale that best matches the current system language list. */
     fun resolveSystem(context: Context): String? {
-        val locales = context.resources.configuration.locales
+        val locales = systemLocales(context)
 
         for (i in 0 until locales.size()) {
             supportedFor(locales[i])?.let { return it }
@@ -128,6 +142,25 @@ object AppLocale {
         }
     }
 
-    /** Applies the stored preference, which defaults to Simplified Chinese. */
+    /**
+     * Older versions defaulted to Simplified Chinese and stored that value as
+     * soon as the settings page was opened, so it does not mean that the user
+     * picked it. Switch those installs to the system language once, unless the
+     * system itself is in Chinese.
+     */
+    fun migrateDefault(context: Context) {
+        val prefs = Preferences(context)
+        if (prefs.languageMigrated) {
+            return
+        }
+
+        if (prefs.language == LEGACY_DEFAULT && resolveSystem(context) != LEGACY_DEFAULT) {
+            Log.i(TAG, "Switching from the old default language to the system language")
+            prefs.language = SYSTEM
+        }
+        prefs.languageMigrated = true
+    }
+
+    /** Applies the stored preference, which defaults to the system language. */
     fun applyStored(context: Context) = apply(context, Preferences(context).language)
 }
