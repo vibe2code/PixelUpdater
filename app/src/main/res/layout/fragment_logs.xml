@@ -17,30 +17,37 @@
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <com.google.android.material.tabs.TabLayout
-        android:id="@+id/log_tabs"
+    <!-- The track is a separate view: a fixed TabLayout lays its tabs out over
+         its full width and ignores its own padding, which cuts off the last one. -->
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="wrap_content"
         android:layout_marginStart="16dp"
         android:layout_marginTop="4dp"
         android:layout_marginEnd="16dp"
         android:layout_marginBottom="8dp"
         android:background="@drawable/bg_tab_track"
-        android:clipToOutline="true"
-        android:padding="4dp"
-        app:tabGravity="fill"
-        app:tabIndicator="@drawable/tab_pill"
-        app:tabIndicatorColor="?attr/colorPrimary"
-        app:tabIndicatorFullWidth="true"
-        app:tabIndicatorGravity="stretch"
-        app:tabMode="fixed"
-        app:tabPaddingEnd="4dp"
-        app:tabPaddingStart="4dp"
-        app:tabRippleColor="@android:color/transparent"
-        app:tabSelectedTextAppearance="@style/TextAppearance.Material3.TitleSmall.Emphasized"
-        app:tabSelectedTextColor="?attr/colorOnPrimary"
-        app:tabTextAppearance="@style/TextAppearance.Material3.TitleSmall"
-        app:tabTextColor="?attr/colorOnSurfaceVariant" />
+        android:padding="4dp">
+
+        <com.google.android.material.tabs.TabLayout
+            android:id="@+id/log_tabs"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:background="@android:color/transparent"
+            app:tabGravity="fill"
+            app:tabIndicator="@drawable/tab_pill"
+            app:tabIndicatorColor="?attr/colorPrimary"
+            app:tabIndicatorFullWidth="true"
+            app:tabIndicatorGravity="stretch"
+            app:tabMode="fixed"
+            app:tabPaddingEnd="4dp"
+            app:tabPaddingStart="4dp"
+            app:tabRippleColor="@android:color/transparent"
+            app:tabSelectedTextAppearance="@style/TextAppearance.Material3.TitleSmall.Emphasized"
+            app:tabSelectedTextColor="?attr/colorOnPrimary"
+            app:tabTextAppearance="@style/TextAppearance.Material3.TitleSmall"
+            app:tabTextColor="?attr/colorOnSurfaceVariant" />
+    </FrameLayout>
 
     <!-- Only shown when a single log was opened from the "All" tab. -->
     <LinearLayout

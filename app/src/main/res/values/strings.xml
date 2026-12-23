@@ -8,6 +8,7 @@
 <resources>
     <!-- Preference headers -->
     <string name="pref_header_general">General</string>
+    <string name="pref_header_root">Root access</string>
     <string name="pref_header_behavior">Behavior</string>
     <string name="pref_header_os">OS</string>
     <string name="pref_header_certificates">Certificates</string>

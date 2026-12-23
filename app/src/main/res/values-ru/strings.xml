@@ -7,6 +7,7 @@
 <resources>
     <!-- Preference headers -->
     <string name="pref_header_general">Основные</string>
+    <string name="pref_header_root">Root-доступ</string>
     <string name="pref_header_behavior">Поведение</string>
     <string name="pref_header_install">Установка</string>
     <string name="pref_header_os">Операционная система</string>

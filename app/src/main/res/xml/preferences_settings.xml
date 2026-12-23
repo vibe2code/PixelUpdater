@@ -15,7 +15,7 @@
          category title gives the pair the same small heading the other groups
          have instead of starting the page with a bare card. -->
     <PreferenceCategory
-        app:title="@string/home_module_status_name"
+        app:title="@string/pref_header_root"
         app:iconSpaceReserved="false">
 
         <com.github.pixelupdater.pixelupdater.view.StatusRowPreference

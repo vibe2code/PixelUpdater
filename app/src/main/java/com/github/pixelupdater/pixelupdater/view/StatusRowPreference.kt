@@ -52,6 +52,12 @@ class StatusRowPreference(context: Context, attrs: AttributeSet) :
     override fun onBindViewHolder(holder: PreferenceViewHolder) {
         super.onBindViewHolder(holder)
 
+        // androidx greys out the title of a row that cannot be selected, but these
+        // rows are not disabled, they just have nothing to open.
+        (holder.findViewById(android.R.id.title) as? TextView)?.setTextColor(
+            MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnSurface, 0)
+        )
+
         val state = holder.findViewById(R.id.row_state) as? TextView
         if (state != null) {
             state.text = rootValue
