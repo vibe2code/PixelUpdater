@@ -26,7 +26,7 @@ object AppUpdateUi {
             context.getString(R.string.app_update_installing, state.release.version)
         is State.Installed -> context.getString(R.string.app_update_installed, state.version)
         is State.Failed -> context.getString(
-            if (state.duringInstall) R.string.app_update_install_failed
+            if (state.release != null) R.string.app_update_install_failed
             else R.string.app_update_check_failed
         )
     }
@@ -34,7 +34,7 @@ object AppUpdateUi {
     /** The home page only mentions the app itself when there is something to do. */
     fun isWorthShowing(state: State): Boolean = when (state) {
         State.Idle, State.Checking, State.UpToDate -> false
-        is State.Failed -> state.duringInstall
+        is State.Failed -> state.release != null
         else -> true
     }
 
@@ -45,7 +45,16 @@ object AppUpdateUi {
             is State.Available -> AppUpdater.installNow(context, state.release)
             is State.Installed -> confirmReboot(context)
             is State.Checking, is State.Downloading, is State.Installing -> Unit
-            else -> AppUpdater.checkNow(context)
+            is State.Failed -> {
+                // Retry the step that failed.
+                val release = state.release
+                if (release != null) {
+                    AppUpdater.installNow(context, release)
+                } else {
+                    AppUpdater.checkNow(context)
+                }
+            }
+            State.Idle, State.UpToDate -> AppUpdater.checkNow(context)
         }
     }
 

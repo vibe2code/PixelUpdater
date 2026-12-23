@@ -63,7 +63,9 @@ object AppUpdater {
 
         /** Installed next to the running version, active after a reboot. */
         data class Installed(val version: String) : State
-        data class Failed(val duringInstall: Boolean) : State
+
+        /** [release] is what could not be installed, null if the check failed. */
+        data class Failed(val release: Release?) : State
     }
 
     /** Outlives the pages: leaving the screen must not abort an install. */
@@ -133,7 +135,7 @@ object AppUpdater {
             }
         } catch (e: Exception) {
             Log.w(TAG, "Failed to check for a new app version", e)
-            staged?.let { State.Installed(it.version) } ?: State.Failed(duringInstall = false)
+            staged?.let { State.Installed(it.version) } ?: State.Failed(release = null)
         }
 
         _state.value = result
@@ -165,7 +167,7 @@ object AppUpdater {
             State.Installed(release.version)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to install ${release.version}", e)
-            State.Failed(duringInstall = true)
+            State.Failed(release)
         } finally {
             zip.delete()
         }
