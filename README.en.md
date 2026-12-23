@@ -24,8 +24,8 @@ The app is installed as a Magisk, KernelSU or APatch module and runs as a system
 
 ## Installation
 
-1. Open [Actions → PR Build](https://github.com/vibe2code/PixelUpdater/actions/workflows/pr.yml), pick the latest successful run and download the `PixelUpdater-…` artifact. You need to be signed in to GitHub.
-2. Unpack the downloaded archive and install the `PixelUpdater-…-release.zip` module from it in Magisk, KernelSU or APatch.
+1. Download the `PixelUpdater-…-release.zip` module from the [latest release](https://github.com/vibe2code/PixelUpdater/releases/latest).
+2. Install it in Magisk, KernelSU or APatch.
 3. Reboot the phone and open Pixel Updater.
 
 ## Limitations

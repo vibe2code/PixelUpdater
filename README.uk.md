@@ -24,8 +24,8 @@ Pixel Updater встановлює OTA-оновлення Android на теле�
 
 ## Встановлення
 
-1. Відкрийте [Actions → PR Build](https://github.com/vibe2code/PixelUpdater/actions/workflows/pr.yml), виберіть останню успішну збірку й завантажте артефакт `PixelUpdater-…`. Для цього потрібно увійти в GitHub.
-2. Розпакуйте завантажений архів і встановіть модуль `PixelUpdater-…-release.zip` із нього в Magisk, KernelSU або APatch.
+1. Завантажте модуль `PixelUpdater-…-release.zip` зі сторінки [останнього релізу](https://github.com/vibe2code/PixelUpdater/releases/latest).
+2. Встановіть його в Magisk, KernelSU або APatch.
 3. Перезавантажте телефон і відкрийте Pixel Updater.
 
 ## Обмеження
