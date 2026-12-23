@@ -95,9 +95,17 @@ fi
 # we need Android's toybox version of cp.
 /system/bin/cp --preserve=a "${seapp_file}" "${mod_seapp_file}"
 
-cat >> "${mod_seapp_file}" << EOF
+# Only send the app to the pixelupdater_app domain if that domain really exists.
+# Otherwise zygote cannot switch to it and aborts every launch of the app before
+# any of its code runs. Without the entry, the app starts as a regular priv_app:
+# it cannot talk to update_engine, but it opens and can report the problem.
+if [ "${policy_verified}" = true ]; then
+    cat >> "${mod_seapp_file}" << EOF
 user=_app isPrivApp=true name=${app_id} domain=pixelupdater_app type=app_data_file levelFrom=all
 EOF
+else
+    echo "Warning: Skipping seapp_contexts entry because pixelupdater_app is not in the policy"
+fi
 
 # Verify seapp_contexts was updated correctly
 echo "Verifying seapp_contexts update..."
