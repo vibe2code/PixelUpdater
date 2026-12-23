@@ -8,9 +8,9 @@
 
   Same structure and ids as androidx.preference's preference_material.xml (the
   adapter looks the views up by id), but the icon frame is only as wide as the
-  icon plus a 16dp gap instead of reserving a fixed 56dp. That lines the row text
-  up with the title of the status card above the list, which uses the same 24dp
-  icon and 16dp gap.
+  icon plus a 16dp gap instead of reserving a fixed 56dp. The icon sits in a 40dp
+  round tonal container, like the rows of the home page. Titles may wrap: many
+  translations do not fit on one line.
 -->
 <!--
     Row layout with no background: CardShapePreferenceGroupAdapter installs a
@@ -38,10 +38,9 @@
 
         <androidx.preference.internal.PreferenceImageView
             android:id="@android:id/icon"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            app:maxWidth="24dp"
-            app:maxHeight="24dp" />
+            style="@style/Widget.PixelUpdater.RowIcon"
+            app:maxWidth="40dp"
+            app:maxHeight="40dp" />
     </LinearLayout>
 
     <RelativeLayout
@@ -55,9 +54,10 @@
             android:id="@android:id/title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:singleLine="true"
-            android:ellipsize="marquee"
-            android:textAppearance="?attr/textAppearanceBodyLarge"
+            android:maxLines="3"
+            android:ellipsize="end"
+            android:textAlignment="viewStart"
+            android:textAppearance="?attr/textAppearanceTitleMedium"
             android:textColor="?attr/colorOnSurface" />
 
         <TextView

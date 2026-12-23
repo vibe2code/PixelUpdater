@@ -3,8 +3,8 @@
   SPDX-FileCopyrightText: 2025 Pixel Updater contributors
   SPDX-License-Identifier: GPL-3.0-only
 
-  Home page: big title, the update status card, module/root status, the check row
-  and the read-only system and certificate information.
+  Home page: big title, the update status card with its action, the revert row and
+  the read-only system and certificate information.
 -->
 <androidx.core.widget.NestedScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
@@ -37,90 +37,113 @@
                 android:textAppearance="@style/TextAppearance.PixelUpdater.ExpandedTitle" />
         </FrameLayout>
 
-        <TextView
-            style="@style/Widget.PixelUpdater.SectionLabel"
-            android:text="@string/home_section_status" />
-
+        <!-- The status card is the page's hero: a tonal container with a shaped
+             badge, a headline and the one action that makes sense right now.
+             HomeFragment repaints it to match the state. -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/status_card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
+            android:layout_marginTop="8dp"
             android:layout_marginEnd="16dp"
-            app:cardBackgroundColor="?attr/colorSurfaceBright"
-            app:cardCornerRadius="16dp"
+            app:cardBackgroundColor="?attr/colorPrimaryContainer"
+            app:cardCornerRadius="28dp"
             app:cardElevation="0dp"
             app:strokeWidth="0dp">
 
-            <!-- The icon is centred against the whole text block, so a card that
-                 also shows a progress bar keeps the icon level with the text
-                 instead of pushing it up to the title line. -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="16dp"
-                android:paddingTop="16dp"
-                android:paddingEnd="16dp"
-                android:paddingBottom="16dp">
-
-                <ImageView
-                    android:id="@+id/status_icon"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_check_for_updates"
-                    app:tint="?attr/colorOnSurfaceVariant" />
+                android:orientation="vertical"
+                android:padding="20dp">
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:paddingStart="16dp">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/status_title"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="8dp"
-                        android:textAppearance="?attr/textAppearanceTitleMedium"
-                        android:textColor="?attr/colorOnSurface" />
+                    <FrameLayout
+                        android:layout_width="64dp"
+                        android:layout_height="64dp">
 
-                    <TextView
-                        android:id="@+id/status_summary"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:layout_marginEnd="8dp"
-                        android:textAppearance="?attr/textAppearanceBodyMedium"
-                        android:textColor="?attr/colorOnSurfaceVariant" />
+                        <ImageView
+                            android:id="@+id/status_badge"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/shape_cookie"
+                            app:tint="?attr/colorPrimary" />
 
-                    <!-- Starts at the text column, like the text above it. The wave
-                         is switched on for determinate runs in refreshStatus(); the
-                         stop indicator dot is turned off. -->
-                    <com.google.android.material.progressindicator.LinearProgressIndicator
-                        style="@style/Widget.Material3Expressive.LinearProgressIndicator.Wavy"
-                        android:id="@+id/status_progress"
-                        android:layout_width="match_parent"
+                        <ImageView
+                            android:id="@+id/status_icon"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_gravity="center"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_check_for_updates"
+                            app:tint="?attr/colorOnPrimary" />
+
+                        <!-- Replaces the badge while a check is running. -->
+                        <com.google.android.material.loadingindicator.LoadingIndicator
+                            android:id="@+id/status_loading"
+                            style="@style/Widget.Material3.LoadingIndicator"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:visibility="gone"
+                            app:containerHeight="64dp"
+                            app:containerWidth="64dp"
+                            app:indicatorSize="48dp" />
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:visibility="gone"
-                        app:trackCornerRadius="2dp"
-                        app:trackStopIndicatorSize="0dp"
-                        app:wavelength="40dp"
-                        app:waveAmplitude="0dp"
-                        app:waveSpeed="40dp" />
+                        android:layout_marginStart="16dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/status_title"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:accessibilityLiveRegion="polite"
+                            android:textAppearance="@style/TextAppearance.Material3.TitleLarge.Emphasized"
+                            android:textColor="?attr/colorOnPrimaryContainer" />
+
+                        <TextView
+                            android:id="@+id/status_summary"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:textAppearance="?attr/textAppearanceBodyMedium"
+                            android:textColor="?attr/colorOnPrimaryContainer" />
+                    </LinearLayout>
                 </LinearLayout>
+
+                <!-- The wave is switched on for determinate runs in refreshStatus();
+                     the stop indicator dot is turned off. -->
+                <com.google.android.material.progressindicator.LinearProgressIndicator
+                    android:id="@+id/status_progress"
+                    style="@style/Widget.Material3Expressive.LinearProgressIndicator.Wavy"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:visibility="gone"
+                    app:trackCornerRadius="2dp"
+                    app:trackStopIndicatorSize="0dp"
+                    app:waveAmplitude="0dp"
+                    app:waveSpeed="40dp"
+                    app:wavelength="40dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/status_action"
-                    style="@style/Widget.Material3.Button"
-                    android:layout_width="wrap_content"
+                    style="@style/Widget.PixelUpdater.HeroButton"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:text="@string/home_action_install"
+                    android:layout_marginTop="20dp"
+                    android:text="@string/pref_check_for_updates_name"
                     android:visibility="gone" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

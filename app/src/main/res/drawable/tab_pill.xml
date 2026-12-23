@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 Pixel Updater contributors
+    SPDX-License-Identifier: GPL-3.0-only
+
+    Selected log tab: a pill as tall as the tab. TabLayout tints it.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="24dp" />
+    <solid android:color="@android:color/white" />
+</shape>

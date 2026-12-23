@@ -22,7 +22,6 @@ import androidx.recyclerview.widget.RecyclerView
 import com.github.pixelupdater.pixelupdater.Preferences
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.shape.MaterialShapeDrawable
-import com.google.android.material.shape.ShapeAppearanceModel
 import kotlin.math.roundToInt
 
 /**
@@ -58,12 +57,12 @@ class GroupedPreferenceDecoration(
     private val groupGap = (12 * density).toInt()
     private val headerTopGap = (10 * density).toInt()
     private val headerBottomGap = (2 * density).toInt()
-    private val cornerRadius = 16f * density
-    // Rows of one group sit 2dp apart: the outer corners of the group are 16dp,
-    // the corners that face a neighbouring row are 4dp, and the hairline between
+    private val cornerRadius = GroupedCards.OUTER_CORNER_DP * density
+    // Rows of one group sit 2dp apart: the outer corners of the group are large,
+    // the corners that face a neighbouring row are small, and the hairline between
     // the two is the window background showing through.
     private val rowGap = (2 * density).toInt()
-    private val innerCornerRadius = 4f * density
+    private val innerCornerRadius = GroupedCards.INNER_CORNER_DP * density
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rect = RectF()
@@ -136,17 +135,8 @@ class GroupedPreferenceDecoration(
             return
         }
 
-        // Same geometry the card is drawn with: 16dp on the group's outer corner,
-        // 4dp where the row meets its neighbour.
-        val top = if (group.isFirst) cornerRadius else innerCornerRadius
-        val bottom = if (group.isLast) cornerRadius else innerCornerRadius
-
-        val shape = ShapeAppearanceModel.builder()
-            .setTopLeftCornerSize(top)
-            .setTopRightCornerSize(top)
-            .setBottomRightCornerSize(bottom)
-            .setBottomLeftCornerSize(bottom)
-            .build()
+        // Same geometry the card is drawn with.
+        val shape = GroupedCards.shape(density, group.isFirst, group.isLast)
 
         val mask = MaterialShapeDrawable(shape).apply {
             fillColor = ColorStateList.valueOf(Color.WHITE)
@@ -232,8 +222,8 @@ class GroupedPreferenceDecoration(
                 child.bottom.toFloat(),
             )
 
-            // Grouped cards: 16dp on the group's outer corners, 4dp where a row
-            // faces its neighbour, with a 2dp gap between rows.
+            // Grouped cards: large outer corners, small ones where a row faces its
+            // neighbour, with a 2dp gap between rows.
             val topRadius = if (group.isFirst) cornerRadius else innerCornerRadius
             val bottomRadius = if (group.isLast) cornerRadius else innerCornerRadius
             radii[0] = topRadius

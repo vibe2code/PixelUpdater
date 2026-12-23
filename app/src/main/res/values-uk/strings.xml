@@ -117,6 +117,7 @@
 
     <!-- Snackbar -->
     <string name="snackbar_notifications_disabled">Сповіщення вимкнено</string>
+    <string name="snackbar_action_enable">Увімкнути</string>
     <string name="snackbar_network_restricted">Мережа обмежена</string>
     <string name="snackbar_battery_low">Батарея розряджена</string>
 

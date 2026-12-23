@@ -124,6 +124,7 @@
 
     <!-- Snackbar -->
     <string name="snackbar_notifications_disabled">Notifications are disabled</string>
+    <string name="snackbar_action_enable">Turn on</string>
     <string name="snackbar_network_restricted">Network is restricted</string>
     <string name="snackbar_battery_low">Battery is low</string>
 

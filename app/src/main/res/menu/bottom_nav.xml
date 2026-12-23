@@ -6,16 +6,16 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:id="@+id/page_home"
-        android:icon="@drawable/ic_home"
+        android:icon="@drawable/nav_home"
         android:title="@string/page_home" />
 
     <item
         android:id="@+id/page_logs"
-        android:icon="@drawable/ic_logs"
+        android:icon="@drawable/nav_logs"
         android:title="@string/page_logs" />
 
     <item
         android:id="@+id/page_settings"
-        android:icon="@drawable/ic_settings"
+        android:icon="@drawable/nav_settings"
         android:title="@string/page_settings" />
 </menu>

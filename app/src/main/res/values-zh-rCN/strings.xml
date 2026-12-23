@@ -123,6 +123,7 @@
 
     <!-- Snackbar -->
     <string name="snackbar_notifications_disabled">通知已禁用</string>
+    <string name="snackbar_action_enable">开启</string>
     <string name="snackbar_network_restricted">网络受限</string>
     <string name="snackbar_battery_low">电量不足</string>
 

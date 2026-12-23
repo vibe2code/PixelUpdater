@@ -47,8 +47,8 @@ import kotlin.math.max
  * panel edge, with a check mark.
  */
 object PreferenceDropdown {
-    private const val CORNER_DP = 12f
-    private const val HIGHLIGHT_CORNER_DP = 8f
+    private const val CORNER_DP = 20f
+    private const val HIGHLIGHT_CORNER_DP = 16f
     private const val HIGHLIGHT_INSET_DP = 4f
     private const val MARGIN_DP = 8f
 

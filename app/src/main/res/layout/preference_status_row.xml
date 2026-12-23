@@ -8,7 +8,7 @@
   no background and no divider - the gap between cards is the window background
   showing through.
 
-  Geometry matches preference_material3.xml: 24dp icon, 16dp gap, 16dp vertical
+  Geometry matches preference_material3.xml: 40dp round icon, 16dp gap, 16dp vertical
   padding, listPreferredItemPaddingStart/End on the sides.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -31,10 +31,9 @@
 
         <androidx.preference.internal.PreferenceImageView
             android:id="@android:id/icon"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            app:maxWidth="24dp"
-            app:maxHeight="24dp" />
+            style="@style/Widget.PixelUpdater.RowIcon"
+            app:maxWidth="40dp"
+            app:maxHeight="40dp" />
     </LinearLayout>
 
     <LinearLayout
@@ -49,7 +48,7 @@
             android:id="@android:id/title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textAppearance="?attr/textAppearanceBodyLarge"
+            android:textAppearance="?attr/textAppearanceTitleMedium"
             android:textColor="?attr/colorOnSurface" />
 
         <TextView
@@ -80,7 +79,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/status_action"
-            style="@style/Widget.Material3.Button"
+            style="@style/Widget.Material3Expressive.Button.TonalButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:visibility="gone" />

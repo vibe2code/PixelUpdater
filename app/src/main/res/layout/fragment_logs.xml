@@ -20,12 +20,27 @@
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/log_tabs"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@android:color/transparent"
+        android:layout_height="56dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/bg_tab_track"
+        android:clipToOutline="true"
+        android:padding="4dp"
         app:tabGravity="fill"
+        app:tabIndicator="@drawable/tab_pill"
+        app:tabIndicatorColor="?attr/colorPrimary"
         app:tabIndicatorFullWidth="true"
+        app:tabIndicatorGravity="stretch"
         app:tabMode="fixed"
-        app:tabTextAppearance="@style/TextAppearance.Material3.TitleSmall" />
+        app:tabPaddingEnd="4dp"
+        app:tabPaddingStart="4dp"
+        app:tabRippleColor="@android:color/transparent"
+        app:tabSelectedTextAppearance="@style/TextAppearance.Material3.TitleSmall.Emphasized"
+        app:tabSelectedTextColor="?attr/colorOnPrimary"
+        app:tabTextAppearance="@style/TextAppearance.Material3.TitleSmall"
+        app:tabTextColor="?attr/colorOnSurfaceVariant" />
 
     <!-- Only shown when a single log was opened from the "All" tab. -->
     <LinearLayout
@@ -40,14 +55,13 @@
         android:paddingBottom="4dp"
         android:visibility="gone">
 
-        <ImageButton
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/log_back"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            style="@style/Widget.Material3Expressive.Button.IconButton.Standard"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:contentDescription="@string/logs_back"
-            android:src="@drawable/ic_arrow_back"
-            app:tint="?attr/colorOnSurface" />
+            app:icon="@drawable/ic_arrow_back" />
 
         <TextView
             android:id="@+id/log_detail_name"
@@ -70,11 +84,12 @@
             android:id="@+id/log_scroll"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:clipToPadding="false"
-            android:paddingStart="16dp"
-            android:paddingTop="8dp"
-            android:paddingEnd="16dp"
-            android:paddingBottom="24dp"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="16dp"
+            android:background="@drawable/bg_log_card"
+            android:clipToOutline="true"
+            android:padding="16dp"
             android:scrollbarStyle="insideInset"
             android:visibility="gone">
 
@@ -93,7 +108,6 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingTop="8dp"
             android:paddingBottom="24dp" />
 
         <TextView

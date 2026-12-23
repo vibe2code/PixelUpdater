@@ -6,6 +6,7 @@
 package com.github.pixelupdater.pixelupdater.view
 
 import android.view.View
+import android.widget.ImageView
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceGroup
@@ -19,7 +20,7 @@ import androidx.preference.PreferenceViewHolder
  * shaped like the card right after each bind, so recycled rows stay correct too.
  */
 class CardShapePreferenceGroupAdapter(
-    preferenceGroup: PreferenceGroup,
+    private val preferenceGroup: PreferenceGroup,
     private val decoration: GroupedPreferenceDecoration,
 ) : PreferenceGroupAdapter(preferenceGroup) {
 
@@ -45,7 +46,20 @@ class CardShapePreferenceGroupAdapter(
         val alpha = if (dimmed) DISABLED_CONTENT_ALPHA else 1f
 
         holder.itemView.findViewById<View>(android.R.id.title)?.alpha = alpha
-        holder.itemView.findViewById<View>(android.R.id.icon)?.alpha = alpha
+        holder.itemView.findViewById<ImageView>(android.R.id.icon)?.let { icon ->
+            if (preference != null) {
+                toneFor(preference).applyTo(icon)
+            }
+            icon.alpha = alpha
+        }
+    }
+
+    /** Every section gets its own icon colour, cycling through the palette. */
+    private fun toneFor(preference: Preference): IconTone {
+        val section = (0 until preferenceGroup.preferenceCount)
+            .indexOfFirst { preferenceGroup.getPreference(it) === preference.parent }
+
+        return IconTone.entries[section.coerceAtLeast(0) % IconTone.entries.size]
     }
 
     private companion object {

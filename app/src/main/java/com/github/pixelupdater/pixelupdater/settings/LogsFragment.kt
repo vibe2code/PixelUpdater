@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.text.Selection
 import android.text.Spannable
+import android.text.format.Formatter
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -26,7 +27,9 @@ import com.github.pixelupdater.pixelupdater.LogLocation
 import com.github.pixelupdater.pixelupdater.R
 import com.github.pixelupdater.pixelupdater.databinding.FragmentLogsBinding
 import com.github.pixelupdater.pixelupdater.databinding.HomeRowBinding
+import com.github.pixelupdater.pixelupdater.view.GroupedCards
 import com.github.pixelupdater.pixelupdater.view.HeaderController
+import com.github.pixelupdater.pixelupdater.view.IconTone
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.tabs.TabLayout
 import kotlinx.coroutines.Dispatchers
@@ -35,9 +38,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.text.SimpleDateFormat
+import java.text.DateFormat
 import java.util.Date
-import java.util.Locale
 import com.github.pixelupdater.pixelupdater.view.Haptics
 
 /**
@@ -424,14 +426,16 @@ class LogsFragment : Fragment() {
         else -> file.name
     }
 
-    private fun sizeLabel(bytes: Long): String = when {
-        bytes >= 1 shl 20 -> String.format(Locale.US, "%.1f MB", bytes / 1048576.0)
-        bytes >= 1 shl 10 -> String.format(Locale.US, "%.1f KB", bytes / 1024.0)
-        else -> "$bytes B"
-    }
+    private fun sizeLabel(bytes: Long): String =
+        Formatter.formatShortFileSize(requireContext(), bytes)
 
-    private fun timeLabel(file: File): String =
-        SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(file.lastModified()))
+    /** Date and time in the language of the app, not of the process. */
+    private fun timeLabel(file: File): String {
+        val locale = resources.configuration.locales[0]
+
+        return DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale)
+            .format(Date(file.lastModified()))
+    }
 
     private inner class LogAdapter(
         private val onClick: (File) -> Unit,
@@ -463,6 +467,13 @@ class LogsFragment : Fragment() {
                 timeLabel(file),
             )
             binding.rowAction.visibility = View.GONE
+            IconTone.SECONDARY.applyTo(binding.rowIcon)
+
+            binding.rowCard.shapeAppearanceModel = GroupedCards.shape(
+                resources.displayMetrics.density,
+                isFirst = position == 0,
+                isLast = position == items.lastIndex,
+            )
 
             binding.root.setOnClickListener {
                 Haptics.light(it)

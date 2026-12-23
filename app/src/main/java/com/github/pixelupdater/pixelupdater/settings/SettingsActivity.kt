@@ -217,8 +217,9 @@ class SettingsActivity : AppCompatActivity() {
             if (pageId == R.id.page_logs) View.VISIBLE else View.GONE
     }
 
-    private fun logsFragment(): LogsFragment? =
-        supportFragmentManager.findFragmentById(R.id.settings) as? LogsFragment
+    // All pages share one container, so looking the fragment up by container id
+    // returns whichever page was added last instead of the logs page.
+    private fun logsFragment(): LogsFragment? = pages[R.id.page_logs] as? LogsFragment
 
     companion object {
         private const val TOUCH_FRESH_MS = 800L

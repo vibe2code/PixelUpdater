@@ -41,26 +41,24 @@
             android:layout_gravity="end|center_vertical"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingEnd="4dp"
+            android:paddingEnd="12dp"
             android:visibility="gone">
 
-            <ImageButton
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/action_export"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                style="@style/Widget.Material3Expressive.Button.IconButton.Tonal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:contentDescription="@string/logs_export"
-                android:src="@drawable/ic_export"
-                app:tint="?attr/colorOnSurfaceVariant" />
+                app:icon="@drawable/ic_export" />
 
-            <ImageButton
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/action_clear"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                style="@style/Widget.Material3Expressive.Button.IconButton.Tonal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:contentDescription="@string/logs_clear"
-                android:src="@drawable/ic_delete"
-                app:tint="?attr/colorOnSurfaceVariant" />
+                app:icon="@drawable/ic_delete" />
         </LinearLayout>
     </com.google.android.material.appbar.MaterialToolbar>
 
@@ -72,6 +70,7 @@
 
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottom_nav"
+        style="@style/Widget.Material3Expressive.BottomNavigationView"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="?attr/colorSurfaceContainer"

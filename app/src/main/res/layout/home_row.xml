@@ -18,7 +18,7 @@
     android:layout_marginEnd="16dp"
     android:layout_marginBottom="2dp"
     app:cardBackgroundColor="?attr/colorSurfaceBright"
-    app:cardCornerRadius="16dp"
+    app:cardCornerRadius="20dp"
     app:cardElevation="0dp"
     app:rippleColor="?attr/colorControlHighlight"
     app:strokeWidth="0dp">
@@ -36,11 +36,8 @@
 
         <ImageView
             android:id="@+id/row_icon"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:importantForAccessibility="no"
-            android:src="@drawable/ic_check_for_updates"
-            app:tint="?attr/colorOnSurfaceVariant" />
+            style="@style/Widget.PixelUpdater.RowIcon"
+            android:src="@drawable/ic_check_for_updates" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -70,7 +67,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/row_action"
-            style="@style/Widget.Material3.Button.TextButton"
+            style="@style/Widget.Material3Expressive.Button.TonalButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:visibility="gone" />

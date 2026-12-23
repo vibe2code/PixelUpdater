@@ -6,12 +6,12 @@
 -->
 <resources>
     <!--
-        Stock Material 3 theme. Every colour and text style comes from the
+        Material 3 Expressive theme. Every colour and text style comes from the
         Material 3 token set (and, on Android 12+, from the user's wallpaper
         palette via DynamicColors), so nothing here is hard-coded per day/night
         qualifier.
     -->
-    <style name="Theme.PixelUpdater" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Theme.PixelUpdater" parent="Theme.Material3Expressive.DayNight.NoActionBar">
         <item name="preferenceTheme">@style/ThemeOverlay.PixelUpdater.Preference</item>
         <!-- Pixel's Settings paints the window with surfaceContainer and the
              cards with surfaceContainerHighest; colourBackground keeps anything
@@ -24,7 +24,7 @@
         <!-- Preference list dialogs are built with a plain AlertDialog.Builder, so
              they follow this instead of materialAlertDialogTheme. Without it they
              fall back to the platform dialog style. -->
-        <item name="alertDialogTheme">@style/ThemeOverlay.Material3.MaterialAlertDialog</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.Material3Expressive.MaterialAlertDialog</item>
         <!-- The fragment list is inflated with the activity theme, not with the
              preference theme overlay, so this has to live here. -->
         <item name="preferenceFragmentListStyle">@style/Widget.PixelUpdater.PreferenceFragmentList</item>
@@ -73,7 +73,7 @@
         <item name="preferenceCategoryTitleTextAppearance">@style/TextAppearance.PixelUpdater.PreferenceCategoryTitle</item>
     </style>
 
-    <style name="TextAppearance.PixelUpdater.PreferenceCategoryTitle" parent="TextAppearance.Material3.TitleSmall">
+    <style name="TextAppearance.PixelUpdater.PreferenceCategoryTitle" parent="TextAppearance.Material3.TitleSmall.Emphasized">
         <item name="android:textColor">?attr/colorPrimary</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:letterSpacing">0</item>
@@ -81,12 +81,11 @@
 
     <!-- Large top app bar title: a big headline that the collapsing toolbar
          shrinks into the collapsed title size while the list scrolls. -->
-    <style name="TextAppearance.PixelUpdater.ExpandedTitle" parent="TextAppearance.Material3.HeadlineMedium">
+    <style name="TextAppearance.PixelUpdater.ExpandedTitle" parent="TextAppearance.Material3.DisplaySmall.Emphasized">
         <item name="android:textColor">?attr/colorOnSurface</item>
-        <item name="android:textFontWeight">600</item>
     </style>
 
-    <style name="TextAppearance.PixelUpdater.CollapsedTitle" parent="TextAppearance.Material3.TitleLarge">
+    <style name="TextAppearance.PixelUpdater.CollapsedTitle" parent="TextAppearance.Material3.TitleLarge.Emphasized">
         <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
@@ -109,8 +108,26 @@
         <item name="android:paddingTop">20dp</item>
         <item name="android:paddingEnd">16dp</item>
         <item name="android:paddingBottom">8dp</item>
-        <item name="android:textAppearance">@style/TextAppearance.Material3.TitleSmall</item>
+        <item name="android:textAppearance">@style/TextAppearance.Material3.TitleSmall.Emphasized</item>
         <item name="android:textColor">?attr/colorPrimary</item>
         <item name="android:textAllCaps">false</item>
+    </style>
+
+    <!-- The one main action of the status card: the medium expressive button,
+         which also morphs its corners while pressed. -->
+    <style name="Widget.PixelUpdater.HeroButton" parent="Widget.Material3Expressive.Button">
+        <item name="materialSizeOverlay">@style/SizeOverlay.Material3Expressive.Button.Medium</item>
+    </style>
+
+    <!-- Row icon inside its round tonal container. The colours are the default
+         tone; code gives each section its own. -->
+    <style name="Widget.PixelUpdater.RowIcon" parent="android:Widget">
+        <item name="android:layout_width">40dp</item>
+        <item name="android:layout_height">40dp</item>
+        <item name="android:padding">8dp</item>
+        <item name="android:background">@drawable/bg_icon_tone</item>
+        <item name="android:backgroundTint">?attr/colorSecondaryContainer</item>
+        <item name="android:tint">?attr/colorOnSecondaryContainer</item>
+        <item name="android:importantForAccessibility">no</item>
     </style>
 </resources>

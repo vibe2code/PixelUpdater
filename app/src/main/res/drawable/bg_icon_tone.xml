@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 Pixel Updater contributors
+    SPDX-License-Identifier: GPL-3.0-only
+
+    Round container behind a row icon; tinted with a tonal container colour.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="@android:color/white" />
+</shape>

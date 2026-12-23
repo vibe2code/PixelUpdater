@@ -6,6 +6,7 @@
 package com.github.pixelupdater.pixelupdater.settings
 
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.Settings
@@ -17,10 +18,13 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.annotation.AttrRes
 import androidx.annotation.ColorInt
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -41,13 +45,14 @@ import com.github.pixelupdater.pixelupdater.updater.UpdaterJob
 import com.github.pixelupdater.pixelupdater.updater.UpdaterService
 import com.github.pixelupdater.pixelupdater.updater.UpdaterState
 import com.github.pixelupdater.pixelupdater.updater.UpdaterThread
+import com.github.pixelupdater.pixelupdater.view.GroupedCards
 import com.github.pixelupdater.pixelupdater.view.HeaderController
+import com.github.pixelupdater.pixelupdater.view.IconTone
 import com.github.pixelupdater.pixelupdater.wrapper.SystemPropertiesProxy
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.shape.ShapeAppearanceModel
 import com.google.android.material.snackbar.Snackbar
 import com.topjohnwu.superuser.Shell
 import kotlinx.coroutines.Dispatchers
@@ -78,7 +83,6 @@ class HomeFragment : Fragment() {
     private lateinit var prefs: Preferences
     private lateinit var header: HeaderController
 
-    private lateinit var rowCheck: Row
     private lateinit var rowRevert: Row
     private lateinit var rowAndroidVersion: Row
     private lateinit var rowSystemVersion: Row
@@ -88,6 +92,9 @@ class HomeFragment : Fragment() {
     private lateinit var rowVbmeta: Row
 
     private var snackbar: Snackbar? = null
+
+    /** Colours and icon the status card is painted with right now. */
+    private var hero: Pair<HeroTone, Int>? = null
 
     /**
      * True when update_engine reports an installed update that is only waiting
@@ -217,6 +224,10 @@ class HomeFragment : Fragment() {
         super.onHiddenChanged(hidden)
         if (!hidden) {
             refreshOnShow()
+        } else {
+            // It belongs to this page and would cover the content of the others.
+            snackbar?.dismiss()
+            snackbar = null
         }
     }
 
@@ -250,20 +261,13 @@ class HomeFragment : Fragment() {
     override fun onDestroyView() {
         settleHandler.removeCallbacks(settleRunnable)
         snackbar = null
+        hero = null
         _binding = null
         super.onDestroyView()
     }
 
     private fun setUpRows() {
-        rowCheck = addRow(binding.checkRows, R.drawable.ic_check_for_updates)
-        rowCheck.title = getString(R.string.pref_check_for_updates_name)
-        rowCheck.summary = getString(R.string.pref_check_for_updates_desc)
-        rowCheck.onClick {
-            pendingAction = UpdaterThread.Action.CHECK
-            performAction()
-        }
-
-        rowRevert = addRow(binding.checkRows, R.drawable.ic_revert_completed)
+        rowRevert = addRow(binding.checkRows, R.drawable.ic_revert_completed, IconTone.TERTIARY)
         rowRevert.title = getString(R.string.pref_revert_completed_name)
         rowRevert.summary = getString(R.string.pref_revert_completed_desc)
         rowRevert.onClick {
@@ -296,8 +300,6 @@ class HomeFragment : Fragment() {
         // Without root the state cannot be read, so show "Unknown" rather than
         // an empty row.
         updateVbmeta(null)
-
-        binding.statusAction.setOnClickListener { showInstallDialog() }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -340,7 +342,11 @@ class HomeFragment : Fragment() {
         }
     }
 
-    private fun addRow(container: LinearLayout, iconRes: Int): Row {
+    private fun addRow(
+        container: LinearLayout,
+        iconRes: Int,
+        tone: IconTone = IconTone.SECONDARY,
+    ): Row {
         val rowBinding = HomeRowBinding.inflate(layoutInflater, container, false)
 
         // Every row reacts to touch with the card-shaped ripple, not just the
@@ -348,33 +354,24 @@ class HomeFragment : Fragment() {
         rowBinding.rowCard.isClickable = true
         rowBinding.rowCard.isFocusable = true
 
+        tone.applyTo(rowBinding.rowIcon)
         container.addView(rowBinding.root)
         applyGroupShape(container)
         return Row(rowBinding).also { it.icon(iconRes) }
     }
 
     /**
-     * Gives the rows of one section the grouped-card shape: 16dp on the section's
-     * outer corners, 4dp where two rows meet, with the 2dp margin between them
-     * showing the window background.
+     * Gives the rows of one section the grouped-card shape, with the 2dp margin
+     * between them showing the window background.
      */
     private fun applyGroupShape(container: LinearLayout) {
         val density = resources.displayMetrics.density
-        val outer = 16f * density
-        val inner = 4f * density
         val last = container.childCount - 1
 
         for (i in 0..last) {
             val card = container.getChildAt(i) as? MaterialCardView ?: continue
-            val top = if (i == 0) outer else inner
-            val bottom = if (i == last) outer else inner
-
-            card.shapeAppearanceModel = ShapeAppearanceModel.builder()
-                .setTopLeftCornerSize(top)
-                .setTopRightCornerSize(top)
-                .setBottomRightCornerSize(bottom)
-                .setBottomLeftCornerSize(bottom)
-                .build()
+            card.shapeAppearanceModel =
+                GroupedCards.shape(density, isFirst = i == 0, isLast = i == last)
         }
     }
 
@@ -408,12 +405,55 @@ class HomeFragment : Fragment() {
         }
     }
 
+    /** Repaints the status card: container, badge, texts, progress and button. */
+    private fun paintHero(tone: HeroTone, @DrawableRes icon: Int) {
+        if (hero == tone to icon) {
+            return
+        }
+        hero = tone to icon
+
+        val container = MaterialColors.getColor(binding.root, tone.container)
+        val onContainer = MaterialColors.getColor(binding.root, tone.onContainer)
+        val accent = MaterialColors.getColor(binding.root, tone.accent)
+        val onAccent = MaterialColors.getColor(binding.root, tone.onAccent)
+
+        binding.statusCard.setCardBackgroundColor(container)
+        binding.statusBadge.imageTintList = ColorStateList.valueOf(accent)
+        binding.statusIcon.setImageResource(icon)
+        binding.statusIcon.imageTintList = ColorStateList.valueOf(onAccent)
+        binding.statusTitle.setTextColor(onContainer)
+        binding.statusSummary.setTextColor(onContainer)
+        binding.statusLoading.setIndicatorColor(accent)
+        binding.statusProgress.setIndicatorColor(accent)
+        binding.statusProgress.trackColor =
+            ColorUtils.setAlphaComponent(onContainer, TRACK_ALPHA)
+        binding.statusAction.backgroundTintList = ColorStateList.valueOf(accent)
+        binding.statusAction.setTextColor(onAccent)
+    }
+
+    /** Swaps the badge for the morphing loading indicator during a check. */
+    private fun showHeroLoading(loading: Boolean) {
+        binding.statusLoading.visibility = if (loading) View.VISIBLE else View.GONE
+        binding.statusBadge.visibility = if (loading) View.GONE else View.VISIBLE
+        binding.statusIcon.visibility = if (loading) View.GONE else View.VISIBLE
+    }
+
+    private fun showCheckAction() {
+        showStatusAction(R.string.pref_check_for_updates_name) {
+            pendingAction = UpdaterThread.Action.CHECK
+            performAction()
+        }
+    }
+
     private fun refreshStatus() {
         val running = UpdaterState.running.value
 
         // Taps are dropped by the service while something is running (it only
         // starts a thread when none is active), so grey the row out instead.
-        rowCheck.setEnabled(running == null)
+        rowRevert.setEnabled(running == null)
+
+        val checking = running?.action == UpdaterThread.Action.CHECK
+        showHeroLoading(checking)
 
         // Results from an earlier run are not shown: the page opens on "not
         // checked" and only reflects a check that happened since this process
@@ -425,13 +465,15 @@ class HomeFragment : Fragment() {
         val summary = binding.statusSummary
 
         if (running != null) {
+            paintHero(HeroTone.NORMAL, R.drawable.ic_check_for_updates)
             binding.statusTitle.text = when (running.action) {
                 UpdaterThread.Action.CHECK -> getString(R.string.home_status_checking_title)
                 else -> getString(progressLabel(running.type))
             }
             summary.visibility = View.GONE
 
-            progress.visibility = View.VISIBLE
+            // A check has no known length and already shows the loading indicator.
+            progress.visibility = if (checking) View.GONE else View.VISIBLE
             if (running.max > 0) {
                 progress.isIndeterminate = false
                 // A run with a known total shows the wavy "worm" for the done part.
@@ -461,6 +503,7 @@ class HomeFragment : Fragment() {
             // Installed and waiting for the reboot: say what actually happened
             // instead of only "reboot now".
             pendingReboot || outcome?.otaOk == true -> {
+                paintHero(HeroTone.DONE, R.drawable.ic_automatic_reboot)
                 binding.statusTitle.text = getString(R.string.home_status_reboot_title)
                 summary.text = installedSummary()
                 summary.visibility = View.VISIBLE
@@ -468,13 +511,15 @@ class HomeFragment : Fragment() {
             }
 
             outcome?.otaOk == false -> {
+                paintHero(HeroTone.ERROR, R.drawable.ic_close)
                 binding.statusTitle.text = getString(R.string.home_status_install_failed_title)
                 summary.text = getString(R.string.home_status_install_failed)
                 summary.visibility = View.VISIBLE
-                statusAction.visibility = View.GONE
+                showCheckAction()
             }
 
             newVersion != null -> {
+                paintHero(HeroTone.NORMAL, R.drawable.ic_check_for_updates)
                 binding.statusTitle.text = getString(R.string.home_status_update_title)
                 summary.text = getString(R.string.home_status_update_summary)
                 summary.visibility = View.VISIBLE
@@ -482,17 +527,19 @@ class HomeFragment : Fragment() {
             }
 
             checkedNow -> {
+                paintHero(HeroTone.NORMAL, R.drawable.ic_check)
                 binding.statusTitle.text = getString(R.string.pref_status_up_to_date)
                 summary.text = getString(R.string.home_status_up_to_date_summary)
                 summary.visibility = View.VISIBLE
-                statusAction.visibility = View.GONE
+                showCheckAction()
             }
 
             else -> {
+                paintHero(HeroTone.NORMAL, R.drawable.ic_check_for_updates)
                 binding.statusTitle.text = getString(R.string.home_status_idle_title)
                 summary.text = getString(R.string.home_status_idle_summary)
                 summary.visibility = View.VISIBLE
-                statusAction.visibility = View.GONE
+                showCheckAction()
             }
         }
     }
@@ -693,7 +740,7 @@ class HomeFragment : Fragment() {
         container.removeAllViews()
 
         if (certs.isEmpty()) {
-            val row = addRow(container, R.drawable.ic_no_certificates)
+            val row = addRow(container, R.drawable.ic_no_certificates, IconTone.TERTIARY)
             row.title = getString(R.string.pref_no_certificates_name)
             row.summary = getString(R.string.pref_no_certificates_desc, OtaPaths.OTACERTS_ZIP)
             row.card.isClickable = false
@@ -701,7 +748,7 @@ class HomeFragment : Fragment() {
         }
 
         for ((i, cert) in certs.withIndex()) {
-            val row = addRow(container, R.drawable.ic_vbmeta_status)
+            val row = addRow(container, R.drawable.ic_vbmeta_status, IconTone.TERTIARY)
             row.title = getString(R.string.pref_certificate_name, (i + 1).toString())
             row.summary = buildString {
                 append(getString(R.string.pref_certificate_desc_subject, cert.subjectDN.toString()))
@@ -734,15 +781,27 @@ class HomeFragment : Fragment() {
                 binding.root,
                 R.string.snackbar_notifications_disabled,
                 Snackbar.LENGTH_INDEFINITE,
-            ).also { it.show() }
+            ).apply {
+                // Above the navigation bar instead of on top of it.
+                requireActivity().findViewById<View>(R.id.bottom_nav)?.let { setAnchorView(it) }
+                setAction(R.string.snackbar_action_enable) { openNotificationSettings() }
+                show()
+            }
         } else {
             snackbar?.dismiss()
             snackbar = null
         }
     }
 
+    private fun openNotificationSettings() {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, requireContext().packageName)
+        }
+        startActivity(intent)
+    }
+
     private fun performAction() {
-        // Matches the disabled check row: nothing can start while a run is active.
+        // Nothing can start while a run is active.
         if (UpdaterState.running.value != null) {
             return
         }
@@ -759,10 +818,7 @@ class HomeFragment : Fragment() {
                 UpdaterJob.scheduleImmediate(context, pendingAction)
                 refreshSnackbar()
             } else {
-                val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                }
-                startActivity(intent)
+                openNotificationSettings()
             }
         } else {
             requestPermissionRequired.launch(Permissions.REQUIRED)
@@ -795,9 +851,37 @@ class HomeFragment : Fragment() {
             return -1
         }
 
+    /** Colour roles of the status card, one set per kind of state. */
+    private enum class HeroTone(
+        @param:AttrRes val container: Int,
+        @param:AttrRes val onContainer: Int,
+        @param:AttrRes val accent: Int,
+        @param:AttrRes val onAccent: Int,
+    ) {
+        NORMAL(
+            com.google.android.material.R.attr.colorPrimaryContainer,
+            com.google.android.material.R.attr.colorOnPrimaryContainer,
+            androidx.appcompat.R.attr.colorPrimary,
+            com.google.android.material.R.attr.colorOnPrimary,
+        ),
+        DONE(
+            com.google.android.material.R.attr.colorTertiaryContainer,
+            com.google.android.material.R.attr.colorOnTertiaryContainer,
+            com.google.android.material.R.attr.colorTertiary,
+            com.google.android.material.R.attr.colorOnTertiary,
+        ),
+        ERROR(
+            com.google.android.material.R.attr.colorErrorContainer,
+            com.google.android.material.R.attr.colorOnErrorContainer,
+            androidx.appcompat.R.attr.colorError,
+            com.google.android.material.R.attr.colorOnError,
+        ),
+    }
+
     companion object {
 
         private const val SNAP_DELAY_MS = 120L
+        private const val TRACK_ALPHA = 0x33
         private const val DISABLED_ALPHA = 0.38f
         private const val WAVE_AMPLITUDE_DP = 3f
         private const val WAVE_SPEED_DP = 40f
