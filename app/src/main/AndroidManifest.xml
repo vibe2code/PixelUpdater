@@ -98,6 +98,19 @@
         android:networkSecurityConfig="@xml/network_security_config"
         tools:ignore="UnusedAttribute">
 
+        <!-- Do not load the downloadable emoji font. The app shows no emoji, and
+             emoji2 crashes every text view when that font file is replaced, which
+             is what root modules with custom emoji do. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+                tools:node="remove" />
+        </provider>
+
         <service
             android:name=".updater.UpdaterJob"
             android:exported="false"
