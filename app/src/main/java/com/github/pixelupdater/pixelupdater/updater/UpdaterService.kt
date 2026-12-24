@@ -523,6 +523,17 @@ class UpdaterService : Service(), UpdaterThread.UpdaterThreadListener {
                 showSwitchSlot = false
                 showRevert = true
             }
+            is UpdaterThread.KernelUpdated -> {
+                channel = Notifications.CHANNEL_ID_SUCCESS
+                onlyAlertOnce = true
+                titleResId = R.string.notification_kernel_updated_title
+                message = result.tag
+                showInstall = false
+                showRetry = false
+                showReboot = true
+                showSwitchSlot = false
+                showRevert = false
+            }
             UpdaterThread.UpdateMismatch, UpdaterThread.UpdateMismatchMagisk, UpdaterThread.UpdateMismatchVbmeta, UpdaterThread.UpdateMismatchRootUnavailable -> {
                 if (silenceForPeriodic) {
                     return

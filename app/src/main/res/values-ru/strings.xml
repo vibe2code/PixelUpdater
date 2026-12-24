@@ -310,4 +310,10 @@
     <!-- KMI guard Этап 3: раннее предупреждение до загрузки -->
     <string name="notification_kmi_early_warn_title">Обновлению может понадобиться другое ядро</string>
     <string name="notification_kmi_early_warn_message">%1$s рассчитано на %2$s, а ваше ядро — %3$s. Скорее всего, будет несовместимо: обновите или прошейте подходящее кастомное ядро до установки. (Точный KMI guard проверит после применения.)</string>
+
+    <!-- Действие «Обновить ядро» -->
+    <string name="home_action_update_kernel">Обновить ядро</string>
+    <string name="home_update_kernel_dialog_title">Обновить ядро?</string>
+    <string name="home_update_kernel_dialog_message">Прошить %1$s в текущий слот. Текущий boot сначала сохраняется в бэкап. Перезагрузитесь вручную после, чтобы применить.</string>
+    <string name="notification_kernel_updated_title">Ядро обновлено — перезагрузитесь для применения</string>
 </resources>

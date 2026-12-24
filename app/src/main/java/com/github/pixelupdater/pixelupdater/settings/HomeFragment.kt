@@ -401,6 +401,26 @@ class HomeFragment : Fragment() {
         }
 
         rowKernel.summary = if (extra != null) "$base\n$extra" else base
+
+        // Offer an in-place kernel update only when a newer, same-KMI-line
+        // release is available (and the guard toggle is on).
+        if (updateOut && prefs.kmiGuard) {
+            rowKernel.action(R.string.home_action_update_kernel) { confirmUpdateKernel() }
+        } else {
+            rowKernel.hideAction()
+        }
+    }
+
+    private fun confirmUpdateKernel() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.home_update_kernel_dialog_title)
+            .setMessage(getString(R.string.home_update_kernel_dialog_message, prefs.latestKernelTag ?: ""))
+            .setNegativeButton(R.string.home_cancel_dialog_keep, null)
+            .setPositiveButton(R.string.home_action_update_kernel) { _, _ ->
+                pendingAction = UpdaterThread.Action.UPDATE_KERNEL
+                performAction()
+            }
+            .show()
     }
 
     private fun addRow(

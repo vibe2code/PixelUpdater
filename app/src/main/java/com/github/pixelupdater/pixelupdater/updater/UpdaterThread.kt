@@ -1694,14 +1694,27 @@ class UpdaterThread(
      * same way the Magisk-patch path reads the inactive slot.
      */
     private fun readInactiveSlotKmi(): KmiInfo? {
-        if (!shellInit()) {
-            Log.w(TAG, "Root shell unavailable; cannot read inactive slot kernel")
-            return null
-        }
-
         val slot = SystemPropertiesProxy.get("ro.boot.slot_suffix")
         val target = if (slot == "_a") "_b" else "_a"
-        val boot = "/dev/block/by-name/boot$target"
+        return readBootKmi("/dev/block/by-name/boot$target")
+    }
+
+    /** The KMI of the active slot's running-kernel boot partition. */
+    private fun readActiveSlotKmi(): KmiInfo? {
+        val slot = SystemPropertiesProxy.get("ro.boot.slot_suffix")
+        return readBootKmi("/dev/block/by-name/boot$slot")
+    }
+
+    /**
+     * Read the kernel KMI of a boot partition [boot] by unpacking it with the
+     * module's magiskboot and scanning the kernel image for its `Linux version`
+     * banner. Returns `null` when root, magiskboot or the banner is unavailable.
+     */
+    private fun readBootKmi(boot: String): KmiInfo? {
+        if (!shellInit()) {
+            Log.w(TAG, "Root shell unavailable; cannot read $boot kernel")
+            return null
+        }
 
         val result = Shell.cmd(
             "cd $MAGISKBIN",
@@ -1722,7 +1735,7 @@ class UpdaterThread(
         }
 
         val release = banner.substringAfter("Linux version").trim().substringBefore(' ')
-        Log.d(TAG, "Inactive slot ($target) kernel release: $release")
+        Log.d(TAG, "$boot kernel release: $release")
         return KmiInfo.parse(release)
     }
 
@@ -1936,6 +1949,89 @@ class UpdaterThread(
         prefs.earlyKmiWarnedVersion = target.version
     }
 
+    /**
+     * Standalone kernel update (no OTA): fetch the latest custom-kernel release
+     * and, if it is newer than and on the same KMI line as the running kernel,
+     * flash it into the ACTIVE slot's boot (backing the current boot up first).
+     * Does not reboot — the user reboots to apply.
+     */
+    private fun updateKernelNow(): Result {
+        val current = KmiInfo.current()
+            ?: return KernelFlashFailed("Could not read the running kernel")
+        val prepared = KernelFlasher.prepare(context, prefs)
+            ?: return KernelFlashFailed("Could not download or extract the custom kernel")
+
+        val rel = prepared.release
+        if (!rel.kmi.sameKmiLine(current)) {
+            return KernelFlashFailed("Latest kernel ${rel.tag} is a different KMI line than the running kernel")
+        }
+        if (KmiInfo.compareVersions(rel.kmi, current) <= 0) {
+            return KernelFlashFailed("No newer compatible kernel available (${rel.tag})")
+        }
+
+        val ok = try {
+            flashKernelToActiveSlot(prepared.image, prepared.imageEntryName)
+        } catch (e: Exception) {
+            Log.e(TAG, "Kernel update failed", e)
+            false
+        } finally {
+            try { File(context.cacheDir, "kernelflash").deleteRecursively() } catch (_: Exception) {}
+        }
+
+        return if (ok) {
+            prefs.lastKernelFlashedTag = rel.tag
+            KernelUpdated(rel.tag)
+        } else {
+            KernelFlashFailed("Failed to flash ${rel.tag} to the active slot")
+        }
+    }
+
+    /**
+     * Flash [image] into the ACTIVE slot's boot, backing the current boot up to
+     * the app's files dir first (path saved in [Preferences.lastKernelBootBackup]
+     * for manual revert). Returns true on success.
+     */
+    private fun flashKernelToActiveSlot(image: File, imageEntryName: String): Boolean {
+        if (!shellInit()) {
+            Log.w(TAG, "Root shell unavailable; cannot update kernel")
+            return false
+        }
+        val slot = SystemPropertiesProxy.get("ro.boot.slot_suffix")
+        val boot = "/dev/block/by-name/boot$slot"
+        val backup = File(context.filesDir, "kernel-boot-backup$slot.img")
+        val compressed = Regex("""\.(gz|lz4|lzma|xz|bz2)(-dtb)?$""", RegexOption.IGNORE_CASE)
+            .containsMatchIn(imageEntryName)
+
+        val result = Shell.cmd(
+            "cd $MAGISKBIN",
+            "[ -e \"$boot\" ] || exit 91",
+            // Back the current boot up first so the flash is reversible.
+            "dd if=\"$boot\" of=\"${backup.absolutePath}\" >/dev/null 2>&1 || exit 89",
+            "cp \"${image.absolutePath}\" ./newkernel || exit 90",
+            if (compressed)
+                "./magiskboot decompress ./newkernel ./newkernel.raw >/dev/null 2>&1 && mv -f ./newkernel.raw ./newkernel"
+            else "true",
+            "./magiskboot unpack \"$boot\" >/dev/null 2>&1 || exit 92",
+            "cp -f ./newkernel ./kernel || exit 93",
+            "./magiskboot repack \"$boot\" ./new-boot.img >/dev/null 2>&1 || exit 94",
+            "blockdev --setrw \"$boot\" 2>/dev/null",
+            "dd if=./new-boot.img of=\"$boot\" bs=4096 >/dev/null 2>&1 || exit 95",
+            "./magiskboot cleanup >/dev/null 2>&1",
+            "rm -f ./newkernel ./new-boot.img ./kernel",
+            "echo FLASH_OK",
+        ).exec()
+
+        val ok = result.isSuccess && result.out.any { it.contains("FLASH_OK") }
+        Log.i(TAG, "Kernel update flash to $boot: success=$ok (out=${result.out.takeLast(3)})")
+        if (!ok) {
+            return false
+        }
+        prefs.lastKernelBootBackup = backup.absolutePath
+        val after = readActiveSlotKmi()
+        Log.i(TAG, "Active slot KMI after update: ${after?.display}")
+        return after != null
+    }
+
     @OptIn(ExperimentalStdlibApi::class)
     private fun setVbmetaFlags(flags: Byte): Boolean {
         val slot = SystemPropertiesProxy.get("ro.boot.slot_suffix")
@@ -2006,6 +2102,13 @@ class UpdaterThread(
             wakeLock.acquire()
 
             listener.onUpdateProgress(this, ProgressType.INIT, 0, 0)
+
+            // Standalone kernel update is a pure root operation; it does not
+            // touch update_engine, so handle it before any engine interaction.
+            if (action == Action.UPDATE_KERNEL) {
+                listener.onUpdateResult(this, updateKernelNow())
+                return
+            }
 
             Log.d(TAG, "Waiting for initial engine status")
             val initialStatus = waitForStatus { it != -1 }
@@ -2302,6 +2405,7 @@ class UpdaterThread(
         SWITCH_SLOT,
         NO_ROOT,
         REBOOT,
+        UPDATE_KERNEL,
     }
 
     private fun List<CheckUpdateResult>.available() = filter { it.fingerprint != Build.FINGERPRINT || prefs.allowReinstall }
@@ -2411,6 +2515,11 @@ class UpdaterThread(
      */
     data class KernelFlashFailed(val errorMsg: String) : Result {
         override val isError = true
+    }
+
+    /** Standalone kernel update flashed to the active slot; reboot to apply. */
+    data class KernelUpdated(val tag: String) : Result {
+        override val isError = false
     }
 
     enum class ProgressType {

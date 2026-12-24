@@ -102,6 +102,7 @@ class Preferences(context: Context) {
         private const val PREF_SYSTEM_READY_NOTIFIED_KMI = "system_ready_notified_kmi"
         private const val PREF_LAST_KERNEL_FLASHED_TAG = "last_kernel_flashed_tag"
         private const val PREF_EARLY_KMI_WARNED_VERSION = "early_kmi_warned_version"
+        private const val PREF_LAST_KERNEL_BOOT_BACKUP = "last_kernel_boot_backup"
     }
 
     private val prefs = PreferenceManager.getDefaultSharedPreferences(context)
@@ -373,6 +374,14 @@ class Preferences(context: Context) {
         set(value) = prefs.edit {
             if (value == null) remove(PREF_LAST_KERNEL_FLASHED_TAG)
             else putString(PREF_LAST_KERNEL_FLASHED_TAG, value)
+        }
+
+    /** Path to the boot image backed up before the last standalone kernel update. */
+    var lastKernelBootBackup: String?
+        get() = prefs.getString(PREF_LAST_KERNEL_BOOT_BACKUP, null)
+        set(value) = prefs.edit {
+            if (value == null) remove(PREF_LAST_KERNEL_BOOT_BACKUP)
+            else putString(PREF_LAST_KERNEL_BOOT_BACKUP, value)
         }
 
     /** OTA version the user was last warned about pre-download, to avoid repeats. */
