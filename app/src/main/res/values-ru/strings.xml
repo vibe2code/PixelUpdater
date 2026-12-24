@@ -306,4 +306,8 @@
     <string name="pref_kernel_auto_flash_desc">После совместимого OTA автоматически прошивать кастомное ядро в новый слот, чтобы он загружался с вашим ядром, а не стоковым. Операция разрушительная — не включайте, если не понимаете риск; сначала guard должен подтвердить совместимость обновления.</string>
     <string name="notification_kernel_flashed_title">Кастомное ядро прошито в новый слот</string>
     <string name="notification_kernel_flash_failed_title">Не удалось прошить ядро</string>
+
+    <!-- KMI guard Этап 3: раннее предупреждение до загрузки -->
+    <string name="notification_kmi_early_warn_title">Обновлению может понадобиться другое ядро</string>
+    <string name="notification_kmi_early_warn_message">%1$s рассчитано на %2$s, а ваше ядро — %3$s. Скорее всего, будет несовместимо: обновите или прошейте подходящее кастомное ядро до установки. (Точный KMI guard проверит после применения.)</string>
 </resources>

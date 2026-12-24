@@ -49,6 +49,7 @@ class Notifications(
         const val ID_KERNEL_UPDATE = 1002
         const val ID_SYSTEM_READY = 1003
         const val ID_KERNEL_FLASHED = 1004
+        const val ID_KMI_EARLY_WARN = 1005
 
         // https://stackoverflow.com/a/57769424/434343
         fun areEnabled(context: Context): Boolean {

@@ -185,6 +185,18 @@ data class KmiInfo(
             null
         }
 
+        // The Android release in a build fingerprint:
+        // brand/product/device:<release>/buildid/... -> the first ":<digits>".
+        private val FINGERPRINT_RELEASE = Regex(""":(\d+)""")
+
+        /**
+         * Extract the target Android release (e.g. 17) from an OTA build
+         * fingerprint. Used pre-download to compare against the running kernel's
+         * KMI android release. Returns null if not found.
+         */
+        fun androidReleaseFromFingerprint(fingerprint: String): Int? =
+            FINGERPRINT_RELEASE.find(fingerprint)?.groupValues?.get(1)?.toIntOrNull()
+
         /**
          * Compare two kernel versions as `major.minor.patch` tuples.
          * Returns a negative number if [a] is older than [b], positive if
