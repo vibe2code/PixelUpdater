@@ -41,6 +41,7 @@ import com.github.pixelupdater.pixelupdater.databinding.FragmentHomeBinding
 import com.github.pixelupdater.pixelupdater.databinding.HomeRowBinding
 import com.github.pixelupdater.pixelupdater.selfupdate.AppUpdateUi
 import com.github.pixelupdater.pixelupdater.selfupdate.AppUpdater
+import com.github.pixelupdater.pixelupdater.updater.KmiInfo
 import com.github.pixelupdater.pixelupdater.updater.OtaPaths
 import com.github.pixelupdater.pixelupdater.updater.UpdateEngineStatus
 import com.github.pixelupdater.pixelupdater.updater.UpdaterJob
@@ -91,6 +92,7 @@ class HomeFragment : Fragment() {
     private lateinit var rowSystemVersion: Row
     private lateinit var rowFingerprint: Row
     private lateinit var rowBootSlot: Row
+    private lateinit var rowKernel: Row
     private lateinit var rowBootloader: Row
     private lateinit var rowVbmeta: Row
 
@@ -241,6 +243,7 @@ class HomeFragment : Fragment() {
         }
 
         refreshAll()
+        updateKernelRow()
         refreshEngineRebootState()
         viewModel.refreshBootloaderStatus()
         // Repaint from the last probe first: the settings switches may have been
@@ -298,6 +301,10 @@ class HomeFragment : Fragment() {
         rowBootSlot.title = getString(R.string.pref_boot_slot_name)
         rowBootSlot.summary = SystemPropertiesProxy.get("ro.boot.slot_suffix")
             .removePrefix("_").uppercase()
+
+        rowKernel = addRow(binding.systemRows, R.drawable.ic_version)
+        rowKernel.title = getString(R.string.home_kernel_status_name)
+        updateKernelRow()
 
         rowBootloader = addRow(binding.systemRows, R.drawable.ic_bootloader_status)
         rowBootloader.title = getString(R.string.pref_bootloader_status_name)
@@ -367,6 +374,33 @@ class HomeFragment : Fragment() {
             rowAppUpdate.card.visibility = visibility
             applyGroupShape(binding.checkRows)
         }
+    }
+
+    /**
+     * The kernel row: the running kernel's version/KMI, plus a note when an
+     * OTA was deferred for incompatibility or a newer kernel release is out
+     * for the current KMI line. All read locally; no network here.
+     */
+    private fun updateKernelRow() {
+        if (!::rowKernel.isInitialized) {
+            return
+        }
+
+        val current = KmiInfo.current()
+        val base = current?.display ?: getString(R.string.home_kernel_status_unknown)
+
+        val pending = prefs.pendingIncompatibleOta
+        val latest = prefs.latestKernelTag?.let { KmiInfo.parse(it) }
+        val updateOut = current != null && latest != null &&
+            KmiInfo.compareVersions(latest, current) > 0 && latest.sameKmiLine(current)
+
+        val extra = when {
+            pending != null -> getString(R.string.home_kernel_deferred, pending.requiredKmi)
+            updateOut -> getString(R.string.home_kernel_update_available, prefs.latestKernelTag)
+            else -> null
+        }
+
+        rowKernel.summary = if (extra != null) "$base\n$extra" else base
     }
 
     private fun addRow(

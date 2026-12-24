@@ -173,6 +173,48 @@
     </PreferenceCategory>
 
     <PreferenceCategory
+        app:title="@string/pref_header_kernel"
+        app:iconSpaceReserved="false">
+
+        <SwitchPreferenceCompat
+            app:key="kmi_guard"
+            app:defaultValue="true"
+            app:title="@string/pref_kmi_guard_name"
+            app:summary="@string/pref_kmi_guard_desc"
+            app:icon="@drawable/ic_magisk_patch"
+            app:iconSpaceReserved="true" />
+
+        <SwitchPreferenceCompat
+            app:key="kernel_update_check"
+            app:defaultValue="true"
+            app:title="@string/pref_kernel_update_check_name"
+            app:summary="@string/pref_kernel_update_check_desc"
+            app:icon="@drawable/ic_check_for_updates"
+            app:iconSpaceReserved="true" />
+
+        <EditTextPreference
+            app:key="kernel_repo"
+            app:defaultValue="asdfmonster261/heybooboo-kernel"
+            app:title="@string/pref_kernel_repo_name"
+            app:dialogTitle="@string/pref_kernel_repo_name"
+            app:useSimpleSummaryProvider="true"
+            app:icon="@drawable/ic_ota_url"
+            app:iconSpaceReserved="true" />
+
+        <ListPreference
+            app:key="kernel_check_frequency"
+            app:dependency="kernel_update_check"
+            app:defaultValue="daily"
+            app:title="@string/pref_kernel_check_frequency_name"
+            app:summary="@string/pref_kernel_check_frequency_desc"
+            app:entries="@array/pref_notification_frequency_entries"
+            app:entryValues="@array/pref_notification_frequency_entry_values"
+            app:useSimpleSummaryProvider="true"
+            app:icon="@drawable/ic_notification_frequency"
+            app:iconSpaceReserved="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
         app:key="debug"
         app:title="@string/pref_header_debug"
         app:iconSpaceReserved="false">

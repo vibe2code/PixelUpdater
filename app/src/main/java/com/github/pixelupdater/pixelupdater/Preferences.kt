@@ -56,6 +56,16 @@ class Preferences(context: Context) {
         const val PREF_APP_UPDATE = "app_update"
         const val PREF_APP_AUTO_UPDATE = "app_auto_update"
 
+        // KMI-aware OTA guard and kernel tracking.
+        const val PREF_KMI_GUARD = "kmi_guard"
+        const val PREF_KERNEL_UPDATE_CHECK = "kernel_update_check"
+        const val PREF_KERNEL_REPO = "kernel_repo"
+        const val PREF_KERNEL_CHECK_FREQUENCY = "kernel_check_frequency"
+        const val PREF_KERNEL_STATUS_ROW = "kernel_status_row"
+
+        /** Default GitHub repository (owner/name) of the custom kernel. */
+        const val DEFAULT_KERNEL_REPO = "asdfmonster261/heybooboo-kernel"
+
         // Not associated with a UI preference
         private const val PREF_APP_UPDATE_NOTIFIED = "app_update_notified"
         private const val PREF_STAGED_APP_VERSION = "staged_app_version"
@@ -81,6 +91,14 @@ class Preferences(context: Context) {
         private const val PREF_ROOT_MODULE_VERSION = "root_module_version"
         private const val PREF_ROOT_MAGISK_INSTALLED = "root_magisk_installed"
         private const val PREF_ROOT_MAGISK_VERSION = "root_magisk_version"
+
+        // Not associated with a UI preference: KMI guard bookkeeping.
+        private const val PREF_PENDING_OTA_VERSION = "pending_ota_version"
+        private const val PREF_PENDING_OTA_KMI = "pending_ota_kmi"
+        private const val PREF_LAST_KERNEL_CHECK_AT = "last_kernel_check_at"
+        private const val PREF_LATEST_KERNEL_TAG = "latest_kernel_tag"
+        private const val PREF_KERNEL_UPDATE_NOTIFIED_TAG = "kernel_update_notified_tag"
+        private const val PREF_SYSTEM_READY_NOTIFIED_KMI = "system_ready_notified_kmi"
     }
 
     private val prefs = PreferenceManager.getDefaultSharedPreferences(context)
@@ -312,6 +330,82 @@ class Preferences(context: Context) {
     var verityOnly: Boolean
         get() = prefs.getBoolean(PREF_VERITY_ONLY, false)
         set(enabled) = prefs.edit { putBoolean(PREF_VERITY_ONLY, enabled) }
+
+    /**
+     * Whether the KMI guard is active. When on, an OTA whose stock kernel KMI
+     * does not match the running custom kernel is rolled back instead of being
+     * allowed to boot. Defaults to on.
+     */
+    var kmiGuard: Boolean
+        get() = prefs.getBoolean(PREF_KMI_GUARD, true)
+        set(enabled) = prefs.edit { putBoolean(PREF_KMI_GUARD, enabled) }
+
+    /** Whether to watch the custom kernel repository for new releases. */
+    var kernelUpdateCheck: Boolean
+        get() = prefs.getBoolean(PREF_KERNEL_UPDATE_CHECK, true)
+        set(enabled) = prefs.edit { putBoolean(PREF_KERNEL_UPDATE_CHECK, enabled) }
+
+    /** GitHub repository (owner/name) of the custom kernel. */
+    var kernelRepo: String
+        get() = prefs.getString(PREF_KERNEL_REPO, DEFAULT_KERNEL_REPO)!!
+            .trim().ifEmpty { DEFAULT_KERNEL_REPO }
+        set(value) = prefs.edit { putString(PREF_KERNEL_REPO, value.trim()) }
+
+    /** How often the kernel repository is actually queried. */
+    var kernelCheckFrequency: String
+        get() = prefs.getString(PREF_KERNEL_CHECK_FREQUENCY, "daily")!!
+        set(value) = prefs.edit { putString(PREF_KERNEL_CHECK_FREQUENCY, value) }
+
+    /** Wall clock time of the last completed kernel repository query. */
+    var lastKernelCheckAt: Long
+        get() = prefs.getLong(PREF_LAST_KERNEL_CHECK_AT, 0L)
+        set(value) = prefs.edit { putLong(PREF_LAST_KERNEL_CHECK_AT, value) }
+
+    /** Latest kernel release tag seen during the last query, for display. */
+    var latestKernelTag: String?
+        get() = prefs.getString(PREF_LATEST_KERNEL_TAG, null)
+        set(value) = prefs.edit {
+            if (value == null) remove(PREF_LATEST_KERNEL_TAG) else putString(PREF_LATEST_KERNEL_TAG, value)
+        }
+
+    /** Kernel release tag the user was last notified about, to avoid repeats. */
+    var kernelUpdateNotifiedTag: String?
+        get() = prefs.getString(PREF_KERNEL_UPDATE_NOTIFIED_TAG, null)
+        set(value) = prefs.edit {
+            if (value == null) remove(PREF_KERNEL_UPDATE_NOTIFIED_TAG)
+            else putString(PREF_KERNEL_UPDATE_NOTIFIED_TAG, value)
+        }
+
+    /** KMI the user was last told was "now available", to avoid repeats. */
+    var systemReadyNotifiedKmi: String?
+        get() = prefs.getString(PREF_SYSTEM_READY_NOTIFIED_KMI, null)
+        set(value) = prefs.edit {
+            if (value == null) remove(PREF_SYSTEM_READY_NOTIFIED_KMI)
+            else putString(PREF_SYSTEM_READY_NOTIFIED_KMI, value)
+        }
+
+    /**
+     * An OTA that the guard rolled back because its kernel KMI is incompatible
+     * with the running custom kernel, `null` when there is none pending.
+     */
+    var pendingIncompatibleOta: PendingOta?
+        get() {
+            val version = prefs.getString(PREF_PENDING_OTA_VERSION, null) ?: return null
+            val kmi = prefs.getString(PREF_PENDING_OTA_KMI, null) ?: return null
+            return PendingOta(version, kmi)
+        }
+        set(value) = prefs.edit {
+            if (value == null) {
+                remove(PREF_PENDING_OTA_VERSION)
+                remove(PREF_PENDING_OTA_KMI)
+            } else {
+                putString(PREF_PENDING_OTA_VERSION, value.version)
+                putString(PREF_PENDING_OTA_KMI, value.requiredKmi)
+            }
+        }
+
+    /** A deferred OTA and the kernel KMI it needs. */
+    data class PendingOta(val version: String, val requiredKmi: String)
 
     init {
         if (!prefs.contains(PREF_VBMETA_PATCH) && !prefs.contains(PREF_VERITY_ONLY)) {

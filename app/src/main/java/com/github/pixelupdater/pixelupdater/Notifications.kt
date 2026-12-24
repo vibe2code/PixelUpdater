@@ -31,6 +31,7 @@ class Notifications(
         const val CHANNEL_ID_CHECK = "check"
         const val CHANNEL_ID_FAILURE = "failure"
         const val CHANNEL_ID_SUCCESS = "success"
+        const val CHANNEL_ID_KMI = "kmi"
 
         const val GROUP_KEY_UPDATES = "UPDATES"
 
@@ -44,6 +45,9 @@ class Notifications(
 
         // Far away from the indexed alerts, which count up from ID_INDEXED.
         const val ID_APP_UPDATE = 1000
+        const val ID_KMI_COMPAT_SKIP = 1001
+        const val ID_KERNEL_UPDATE = 1002
+        const val ID_SYSTEM_READY = 1003
 
         // https://stackoverflow.com/a/57769424/434343
         fun areEnabled(context: Context): Boolean {
@@ -89,6 +93,14 @@ class Notifications(
         description = context.getString(R.string.notification_channel_success_desc)
     }
 
+    private fun createKmiChannel() = NotificationChannel(
+        CHANNEL_ID_KMI,
+        context.getString(R.string.notification_channel_kmi_name),
+        NotificationManager.IMPORTANCE_HIGH,
+    ).apply {
+        description = context.getString(R.string.notification_channel_kmi_desc)
+    }
+
     /**
      * Ensure notification channels are up-to-date.
      *
@@ -100,6 +112,7 @@ class Notifications(
             createCheckAlertsChannel(),
             createFailureAlertsChannel(),
             createSuccessAlertsChannel(),
+            createKmiChannel(),
         ))
         LEGACY_CHANNEL_IDS.forEach { notificationManager.deleteNotificationChannel(it) }
     }
@@ -295,6 +308,53 @@ class Notifications(
         }
 
         notificationManager.notify(ID_APP_UPDATE, notification)
+    }
+
+    /**
+     * KMI guard / kernel tracking notifications. Tapping opens the app; an
+     * optional [url] adds a button that opens the release page in a browser.
+     */
+    fun sendKmiNotification(
+        id: Int,
+        @StringRes title: Int,
+        text: String,
+        url: String? = null,
+    ) {
+        val openApp = PendingIntent.getActivity(
+            context,
+            id,
+            Intent(context, SettingsActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val notification = Notification.Builder(context, CHANNEL_ID_KMI).run {
+            setContentTitle(context.getString(title))
+            setContentText(text)
+            style = Notification.BigTextStyle().bigText(text)
+            setSmallIcon(getSafeIcon(R.drawable.ic_notifications))
+            setContentIntent(openApp)
+            setAutoCancel(true)
+            setOnlyAlertOnce(true)
+
+            if (url != null) {
+                val view = PendingIntent.getActivity(
+                    context,
+                    id,
+                    Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)),
+                    PendingIntent.FLAG_IMMUTABLE,
+                )
+                addAction(Notification.Action.Builder(
+                    null,
+                    context.getString(R.string.notification_action_view_release),
+                    view,
+                ).build())
+            }
+
+            Log.d(TAG, "notification $id: ${context.getString(title)}, $text")
+            build()
+        }
+
+        notificationManager.notify(id, notification)
     }
 
     /**

@@ -496,6 +496,22 @@ class UpdaterService : Service(), UpdaterThread.UpdaterThreadListener {
                 showSwitchSlot = false
                 showRevert = true
             }
+            is UpdaterThread.UpdateSkippedIncompatible -> {
+                channel = Notifications.CHANNEL_ID_KMI
+                onlyAlertOnce = true
+                titleResId = R.string.notification_kmi_compat_skip_title
+                message = getString(
+                    R.string.notification_kmi_compat_skip_message,
+                    result.version,
+                    result.requiredKmi,
+                    result.currentKmi,
+                )
+                showInstall = false
+                showRetry = false
+                showReboot = false
+                showSwitchSlot = false
+                showRevert = false
+            }
             UpdaterThread.UpdateMismatch, UpdaterThread.UpdateMismatchMagisk, UpdaterThread.UpdateMismatchVbmeta, UpdaterThread.UpdateMismatchRootUnavailable -> {
                 if (silenceForPeriodic) {
                     return

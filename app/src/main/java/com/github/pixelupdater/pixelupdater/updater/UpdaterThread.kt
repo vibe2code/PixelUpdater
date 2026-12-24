@@ -92,6 +92,9 @@ class UpdaterThread(
 
     private var logcatProcess: Process? = null
 
+    /** Version of the OTA being applied, so the KMI guard can name it. */
+    private var installingVersion: String? = null
+
     // If we crash and restart while paused, the user will need to pause and unpause to resume
     // because update_engine does not report the pause state.
     var isPaused: Boolean = false
@@ -1680,6 +1683,107 @@ class UpdaterThread(
         return status == 1
     }
 
+    /**
+     * Read the kernel KMI of the inactive slot's `boot` partition by unpacking
+     * it with magiskboot and scanning the kernel image for its `Linux version`
+     * banner. Returns `null` when root, magiskboot or the banner is unavailable.
+     *
+     * Reuses the module's bundled magiskboot via [shellInit]/[MAGISKBIN], the
+     * same way the Magisk-patch path reads the inactive slot.
+     */
+    private fun readInactiveSlotKmi(): KmiInfo? {
+        if (!shellInit()) {
+            Log.w(TAG, "Root shell unavailable; cannot read inactive slot kernel")
+            return null
+        }
+
+        val slot = SystemPropertiesProxy.get("ro.boot.slot_suffix")
+        val target = if (slot == "_a") "_b" else "_a"
+        val boot = "/dev/block/by-name/boot$target"
+
+        val result = Shell.cmd(
+            "cd $MAGISKBIN",
+            "[ -e \"$boot\" ] || { echo __NOBOOT__; exit 0; }",
+            "./magiskboot unpack \"$boot\" >/dev/null 2>&1 || true",
+            "V=\$(grep -a -o -m1 'Linux version [^ ]*' kernel 2>/dev/null)",
+            "if [ -z \"\$V\" ]; then ./magiskboot decompress kernel kernel.raw >/dev/null 2>&1 && " +
+                "V=\$(grep -a -o -m1 'Linux version [^ ]*' kernel.raw 2>/dev/null); fi",
+            "echo \"\$V\"",
+            "./magiskboot cleanup >/dev/null 2>&1 || true",
+            "rm -f kernel.raw >/dev/null 2>&1 || true",
+        ).exec()
+
+        val banner = result.out.firstOrNull { it.contains("Linux version") }
+        if (banner == null) {
+            Log.w(TAG, "No kernel banner read from $boot (out=${result.out})")
+            return null
+        }
+
+        val release = banner.substringAfter("Linux version").trim().substringBefore(' ')
+        Log.d(TAG, "Inactive slot ($target) kernel release: $release")
+        return KmiInfo.parse(release)
+    }
+
+    /**
+     * The KMI guard. After an OTA payload is written to the inactive slot but
+     * before that slot is allowed to boot, compares the new stock kernel's KMI
+     * to the running custom kernel. On a confident mismatch it rolls the staged
+     * update back with [IUpdateEngine.resetStatus], records the OTA as pending
+     * and reports [UpdateSkippedIncompatible].
+     *
+     * @return true when the update was deferred (the caller must return).
+     *         A KMI that cannot be resolved never blocks the update.
+     */
+    private fun maybeDeferIncompatibleKernel(): Boolean {
+        if (!prefs.kmiGuard) {
+            return false
+        }
+        if (action != Action.INSTALL && action != Action.SWITCH_SLOT) {
+            return false
+        }
+
+        val current = KmiInfo.current()
+        val incoming = readInactiveSlotKmi()
+        val currentKey = current?.kmiKey
+        val incomingKey = incoming?.kmiKey
+        Log.i(TAG, "KMI guard: current=${current?.display}, incoming=${incoming?.display}")
+
+        if (current == null || incoming == null || currentKey == null || incomingKey == null) {
+            Log.w(TAG, "KMI guard: could not resolve both KMIs; not blocking the update")
+            prefs.pendingIncompatibleOta = null
+            prefs.systemReadyNotifiedKmi = null
+            return false
+        }
+
+        if (current.isCompatibleWith(incoming)) {
+            Log.i(TAG, "KMI guard: compatible ($incomingKey); proceeding")
+            prefs.pendingIncompatibleOta = null
+            prefs.systemReadyNotifiedKmi = null
+            return false
+        }
+
+        Log.w(TAG, "KMI guard: incompatible kernel (incoming $incomingKey " +
+            "vs running $currentKey); rolling the staged update back")
+        try {
+            updateEngine.resetStatus()
+            waitForStatus { it != UpdateEngineStatus.UPDATED_NEED_REBOOT }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to reset the staged update after a KMI mismatch", e)
+        }
+
+        val version = installingVersion
+            ?: prefs.targetOta.ifEmpty { incoming.kernelVersion ?: "?" }
+        prefs.pendingIncompatibleOta = Preferences.PendingOta(version, incomingKey)
+        prefs.systemReadyNotifiedKmi = null
+
+        listener.onUpdateResult(this, UpdateSkippedIncompatible(
+            version,
+            incomingKey,
+            currentKey,
+        ))
+        return true
+    }
+
     @OptIn(ExperimentalStdlibApi::class)
     private fun setVbmetaFlags(flags: Byte): Boolean {
         val slot = SystemPropertiesProxy.get("ro.boot.slot_suffix")
@@ -1837,6 +1941,11 @@ class UpdaterThread(
                     listener.onUpdateProgress(this, ProgressType.CHECK, 0, 0)
 
                     if (action == Action.CHECK) {
+                        // Kernel tracking runs alongside every check, independent of
+                        // the OTA result. It gates itself on its own interval and
+                        // never throws.
+                        KernelTracker.run(context)
+
                         // prefs.hasRoot is only refreshed by the settings screen, so verify it
                         // before reading vbmeta; otherwise a revoked grant turns into a report
                         // about a configuration mismatch instead of a missing root.
@@ -1921,6 +2030,7 @@ class UpdaterThread(
                         listener.onUpdateResult(this, UpdateFailed("OTA is missing"))
                         return
                     } else {
+                        installingVersion = targetUpdate.version
                         if (action == Action.INSTALL) {
                             startInstallation(
                                 URL(targetUpdate.otaUrl),
@@ -1945,6 +2055,9 @@ class UpdaterThread(
 
                 when (error) {
                     UpdateEngineError.SUCCESS -> {
+                        if (maybeDeferIncompatibleKernel()) {
+                            return
+                        }
                         if (prefs.magiskPatch) {
                             if (!flashSecondSlot()) {
                                 listener.onUpdateResult(this, UpdatePatchFailed("Failed to Magisk patch inactive slot"))
@@ -1965,6 +2078,9 @@ class UpdaterThread(
                         listener.onUpdateResult(this, UpdateSucceeded)
                     }
                     UpdateEngineError.UPDATED_BUT_NOT_ACTIVE -> {
+                        if (maybeDeferIncompatibleKernel()) {
+                            return
+                        }
                         Log.d(TAG, "Successfully completed upgrade, but not active")
                         listener.onUpdateResult(this, UpdateNeedSwitchSlot)
                     }
@@ -2110,6 +2226,19 @@ class UpdaterThread(
 
     data class UpdatePatchFailed(val errorMsg: String) : Result {
         override val isError = true
+    }
+
+    /**
+     * The KMI guard rolled back an OTA because its kernel KMI is incompatible
+     * with the running custom kernel. Not an error: the update was deferred on
+     * purpose and is remembered in [Preferences.pendingIncompatibleOta].
+     */
+    data class UpdateSkippedIncompatible(
+        val version: String,
+        val requiredKmi: String,
+        val currentKmi: String,
+    ) : Result {
+        override val isError = false
     }
 
     enum class ProgressType {
