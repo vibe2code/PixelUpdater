@@ -81,7 +81,9 @@ object KernelTracker {
         prefs.lastKernelCheckAt = System.currentTimeMillis()
         prefs.latestKernelTag = release.tag
 
-        val current = KmiInfo.current()
+        // Prefer the root-read kernel cached by UpdaterThread over uname, which
+        // SUSFS spoofs; fall back to KmiInfo.current() if nothing is cached yet.
+        val current = prefs.currentKernelRelease?.let { KmiInfo.parse(it) } ?: KmiInfo.current()
         val notifications = Notifications(context)
 
         if (wantKernelTrack) {

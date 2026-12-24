@@ -7,6 +7,7 @@ package com.github.pixelupdater.pixelupdater.updater
 
 import android.system.Os
 import android.util.Log
+import java.io.File
 
 /**
  * A parsed Android GKI kernel version string and its KMI (Kernel Module
@@ -173,15 +174,40 @@ data class KmiInfo(
         }
 
         /**
-         * The KMI of the kernel this process is running on, read from
-         * `uname -r`. Needs no root.
+         * The KMI of the kernel this process is running on. Needs no root.
+         *
+         * Reads `/proc/version`, NOT `Os.uname()`: on the rooted KernelSU
+         * devices this app targets, SUSFS spoofs the `uname` syscall to report
+         * the stock kernel (to pass integrity checks), so `uname` would report
+         * the wrong — stock — kernel and the OTA guard would compare the incoming
+         * kernel against it instead of the real custom one. `/proc/version` is
+         * world-readable and is not spoofed by SUSFS. Falls back to `uname` only
+         * if `/proc/version` can't be read or parsed.
          */
-        fun current(): KmiInfo? = try {
-            val release = Os.uname().release
-            Log.d(TAG, "Running kernel release: $release")
-            parse(release)
+        fun current(): KmiInfo? {
+            readProcVersionRelease()?.let { release ->
+                Log.d(TAG, "Running kernel release (/proc/version): $release")
+                parse(release)?.let { return it }
+            }
+            return try {
+                val release = Os.uname().release
+                Log.d(TAG, "Running kernel release (uname fallback): $release")
+                parse(release)
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to read running kernel release", e)
+                null
+            }
+        }
+
+        // "Linux version <release> (builder@host) (compiler) #1 SMP ..."
+        private val PROC_VERSION_RELEASE = Regex("""^Linux version (\S+)""")
+
+        /** The kernel release token from `/proc/version`, or null. */
+        private fun readProcVersionRelease(): String? = try {
+            val line = File("/proc/version").readText().trim()
+            PROC_VERSION_RELEASE.find(line)?.groupValues?.get(1)
         } catch (e: Exception) {
-            Log.w(TAG, "Failed to read running kernel release", e)
+            Log.w(TAG, "Could not read /proc/version", e)
             null
         }
 
