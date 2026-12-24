@@ -277,4 +277,27 @@
     <string name="app_update_reboot_message">Новая версия Pixel Updater включится после перезагрузки.</string>
     <string name="app_update_notification_installed">Установлена новая версия Pixel Updater</string>
     <string name="app_update_notification_available">Доступна новая версия Pixel Updater</string>
+
+    <!-- KMI-aware OTA guard -->
+    <string name="pref_header_kernel">Защита ядра</string>
+    <string name="pref_kmi_guard_name">Защищать кастомное ядро</string>
+    <string name="pref_kmi_guard_desc">Перед тем как дать OTA загрузиться, проверять, совпадает ли KMI его ядра с вашим кастомным ядром. Несовместимое обновление откатывается, а не превращает устройство в «кирпич», и откладывается до появления совместимого ядра.</string>
+    <string name="pref_kernel_update_check_name">Следить за обновлениями ядра</string>
+    <string name="pref_kernel_update_check_desc">Проверять репозиторий кастомного ядра на новые релизы и уведомлять, когда выходит релиз под ваш KMI.</string>
+    <string name="pref_kernel_repo_name">Репозиторий ядра</string>
+    <string name="pref_kernel_check_frequency_name">Частота проверки ядра</string>
+    <string name="pref_kernel_check_frequency_desc">Как часто опрашивается репозиторий ядра.</string>
+
+    <string name="notification_channel_kmi_name">оповещения защиты ядра</string>
+    <string name="notification_channel_kmi_desc">оповещения о совместимости ядра и новых релизах ядра</string>
+    <string name="notification_kmi_compat_skip_title">Обновление пропущено: несовместимое ядро</string>
+    <string name="notification_kmi_compat_skip_message">Пропущено %1$s: KMI его ядра (%2$s) не совпадает с вашим текущим ядром (%3$s). Обновление откачено, чтобы устройство продолжало загружаться. Оно будет предложено снова, когда появится совместимое ядро.</string>
+    <string name="notification_kernel_update_title">Доступно обновление ядра</string>
+    <string name="notification_system_ready_title">Теперь можно обновиться</string>
+    <string name="notification_action_view_release">Открыть релиз</string>
+
+    <string name="home_kernel_status_name">Ядро</string>
+    <string name="home_kernel_status_unknown">Неизвестно</string>
+    <string name="home_kernel_update_available">Доступно обновление ядра: %1$s</string>
+    <string name="home_kernel_deferred">OTA отложено — нужно ядро %1$s</string>
 </resources>

@@ -282,4 +282,27 @@
     <string name="app_update_reboot_message">The new version of Pixel Updater starts working after a reboot.</string>
     <string name="app_update_notification_installed">New version of Pixel Updater installed</string>
     <string name="app_update_notification_available">New version of Pixel Updater available</string>
+
+    <!-- KMI-aware OTA guard -->
+    <string name="pref_header_kernel">Kernel guard</string>
+    <string name="pref_kmi_guard_name">Protect custom kernel</string>
+    <string name="pref_kmi_guard_desc">Before an OTA is allowed to boot, check that its kernel KMI matches your custom kernel. An incompatible update is rolled back instead of bricking the device, and deferred until a matching kernel exists.</string>
+    <string name="pref_kernel_update_check_name">Watch for kernel updates</string>
+    <string name="pref_kernel_update_check_desc">Check the custom kernel repository for new releases and notify when one is out for your KMI.</string>
+    <string name="pref_kernel_repo_name">Kernel repository</string>
+    <string name="pref_kernel_check_frequency_name">Kernel check frequency</string>
+    <string name="pref_kernel_check_frequency_desc">How often the kernel repository is queried.</string>
+
+    <string name="notification_channel_kmi_name">kernel guard alerts</string>
+    <string name="notification_channel_kmi_desc">alerts about kernel compatibility and new kernel releases</string>
+    <string name="notification_kmi_compat_skip_title">Update skipped: incompatible kernel</string>
+    <string name="notification_kmi_compat_skip_message">Skipped %1$s: its kernel KMI (%2$s) does not match your current kernel (%3$s). The update was rolled back so your device still boots. It will be offered again once a matching kernel is available.</string>
+    <string name="notification_kernel_update_title">Kernel update available</string>
+    <string name="notification_system_ready_title">You can update now</string>
+    <string name="notification_action_view_release">View release</string>
+
+    <string name="home_kernel_status_name">Kernel</string>
+    <string name="home_kernel_status_unknown">Unknown</string>
+    <string name="home_kernel_update_available">Kernel update available: %1$s</string>
+    <string name="home_kernel_deferred">OTA deferred — needs kernel %1$s</string>
 </resources>

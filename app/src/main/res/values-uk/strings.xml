@@ -277,4 +277,27 @@
     <string name="app_update_reboot_message">Нова версія Pixel Updater увімкнеться після перезавантаження.</string>
     <string name="app_update_notification_installed">Встановлено нову версію Pixel Updater</string>
     <string name="app_update_notification_available">Доступна нова версія Pixel Updater</string>
+
+    <!-- KMI-aware OTA guard -->
+    <string name="pref_header_kernel">Захист ядра</string>
+    <string name="pref_kmi_guard_name">Захищати кастомне ядро</string>
+    <string name="pref_kmi_guard_desc">Перш ніж дозволити OTA завантажитися, перевіряти, чи збігається KMI його ядра з вашим кастомним ядром. Несумісне оновлення відкочується, а не перетворює пристрій на «цеглину», і відкладається до появи сумісного ядра.</string>
+    <string name="pref_kernel_update_check_name">Стежити за оновленнями ядра</string>
+    <string name="pref_kernel_update_check_desc">Перевіряти репозиторій кастомного ядра на нові релізи та сповіщати, коли виходить реліз під ваш KMI.</string>
+    <string name="pref_kernel_repo_name">Репозиторій ядра</string>
+    <string name="pref_kernel_check_frequency_name">Частота перевірки ядра</string>
+    <string name="pref_kernel_check_frequency_desc">Як часто опитується репозиторій ядра.</string>
+
+    <string name="notification_channel_kmi_name">сповіщення захисту ядра</string>
+    <string name="notification_channel_kmi_desc">сповіщення про сумісність ядра та нові релізи ядра</string>
+    <string name="notification_kmi_compat_skip_title">Оновлення пропущено: несумісне ядро</string>
+    <string name="notification_kmi_compat_skip_message">Пропущено %1$s: KMI його ядра (%2$s) не збігається з вашим поточним ядром (%3$s). Оновлення відкочено, щоб пристрій далі завантажувався. Його буде запропоновано знову, коли з’явиться сумісне ядро.</string>
+    <string name="notification_kernel_update_title">Доступне оновлення ядра</string>
+    <string name="notification_system_ready_title">Тепер можна оновитися</string>
+    <string name="notification_action_view_release">Відкрити реліз</string>
+
+    <string name="home_kernel_status_name">Ядро</string>
+    <string name="home_kernel_status_unknown">Невідомо</string>
+    <string name="home_kernel_update_available">Доступне оновлення ядра: %1$s</string>
+    <string name="home_kernel_deferred">OTA відкладено — потрібне ядро %1$s</string>
 </resources>
