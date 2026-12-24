@@ -12,10 +12,24 @@ The app is installed as a Magisk, KernelSU or APatch module and runs as a system
 - Pause, resume and cancel updates
 - Keep Magisk: it is installed to the inactive slot after the update
 - Background update checks and notifications
+- KMI kernel guard, plus kernel tracking and in-app custom-kernel updates (see below)
 - Skip optional post-install scripts to finish faster
 - Disable verity and verification, or verity only (off by default)
 - The app updates itself: new versions are installed in the background and start working after a reboot. This can be turned off in the settings
 - Material 3 Expressive interface in English, Russian and Ukrainian
+
+## Kernel guard (KMI)
+
+If you run a custom kernel (for example with KernelSU), a stock OTA whose kernel has an incompatible KMI can stop the phone from booting. Pixel Updater prevents that:
+
+- **Install-time guard.** After the OTA is written to the inactive slot but before the slot is switched, the app compares the new kernel's KMI with your current one. On a confident mismatch the update is rolled back (`resetStatus`), recorded as deferred, and you get a notification — the phone won't boot into the incompatible slot.
+- **Early warning.** Even before the OTA is downloaded, the app compares the Android release from the fingerprint with your kernel's KMI and warns about a likely mismatch.
+- **Kernel auto-flash** (off by default). After an incompatible OTA the app can flash a matching custom kernel into the inactive slot.
+- **In-app kernel update.** A standalone "Update kernel" action downloads and flashes a new kernel release into the active slot (the current boot image is backed up first), without an OTA.
+- **Kernel release tracking.** A background check for new kernel releases on GitHub; the repository is configurable in the settings, and a notification is shown when a new version appears.
+- **Correct kernel detection under SUSFS.** The kernel version is read from `/proc/version` and directly from the boot partition (via root), not from `uname`, which SUSFS spoofs to the stock kernel — so the guard keeps working even when the custom kernel is hidden.
+
+All kernel-guard features are configurable and safe by default (nothing is flashed without an action from you).
 
 ## Requirements
 
