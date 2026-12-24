@@ -386,7 +386,9 @@ class HomeFragment : Fragment() {
             return
         }
 
-        val current = KmiInfo.current()
+        // Prefer the root-read kernel cached by UpdaterThread over uname, which
+        // SUSFS spoofs; fall back to KmiInfo.current() if nothing is cached yet.
+        val current = prefs.currentKernelRelease?.let { KmiInfo.parse(it) } ?: KmiInfo.current()
         val base = current?.display ?: getString(R.string.home_kernel_status_unknown)
 
         val pending = prefs.pendingIncompatibleOta

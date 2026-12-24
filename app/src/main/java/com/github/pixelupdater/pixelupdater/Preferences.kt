@@ -103,6 +103,7 @@ class Preferences(context: Context) {
         private const val PREF_LAST_KERNEL_FLASHED_TAG = "last_kernel_flashed_tag"
         private const val PREF_EARLY_KMI_WARNED_VERSION = "early_kmi_warned_version"
         private const val PREF_LAST_KERNEL_BOOT_BACKUP = "last_kernel_boot_backup"
+        private const val PREF_CURRENT_KERNEL_RELEASE = "current_kernel_release"
     }
 
     private val prefs = PreferenceManager.getDefaultSharedPreferences(context)
@@ -374,6 +375,18 @@ class Preferences(context: Context) {
         set(value) = prefs.edit {
             if (value == null) remove(PREF_LAST_KERNEL_FLASHED_TAG)
             else putString(PREF_LAST_KERNEL_FLASHED_TAG, value)
+        }
+
+    /**
+     * The real running kernel's release string (active slot's boot, read via
+     * root), cached each check. The UI and tracker prefer this over uname, which
+     * SUSFS spoofs. Null until the first successful root read.
+     */
+    var currentKernelRelease: String?
+        get() = prefs.getString(PREF_CURRENT_KERNEL_RELEASE, null)
+        set(value) = prefs.edit {
+            if (value == null) remove(PREF_CURRENT_KERNEL_RELEASE)
+            else putString(PREF_CURRENT_KERNEL_RELEASE, value)
         }
 
     /** Path to the boot image backed up before the last standalone kernel update. */

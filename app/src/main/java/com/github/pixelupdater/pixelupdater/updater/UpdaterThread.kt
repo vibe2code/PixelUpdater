@@ -1757,7 +1757,9 @@ class UpdaterThread(
             return false
         }
 
-        val current = KmiInfo.current()
+        // The real custom kernel, read from the active slot's boot via root —
+        // NOT KmiInfo.current()/uname, which SUSFS spoofs to the stock kernel.
+        val current = readActiveSlotKmi()
         val incoming = readInactiveSlotKmi()
         val currentKey = current?.kmiKey
         val incomingKey = incoming?.kmiKey
@@ -1816,7 +1818,8 @@ class UpdaterThread(
             return KernelFlashOutcome.SKIPPED
         }
 
-        val current = KmiInfo.current()
+        // Real custom kernel via root (SUSFS-proof), not uname.
+        val current = readActiveSlotKmi()
         val incoming = readInactiveSlotKmi()
         if (current?.kmiKey == null || incoming?.kmiKey == null ||
             !current.isCompatibleWith(incoming)) {
@@ -1917,7 +1920,8 @@ class UpdaterThread(
         }
         val target = updates.firstOrNull() ?: return
         val otaRelease = KmiInfo.androidReleaseFromFingerprint(target.fingerprint) ?: return
-        val current = KmiInfo.current() ?: return
+        // Real custom kernel via root (SUSFS-proof), not uname.
+        val current = readActiveSlotKmi() ?: return
         val currentRelease = current.androidRelease ?: return
 
         if (otaRelease == currentRelease) {
@@ -1956,7 +1960,8 @@ class UpdaterThread(
      * Does not reboot — the user reboots to apply.
      */
     private fun updateKernelNow(): Result {
-        val current = KmiInfo.current()
+        // Real custom kernel via root (SUSFS-proof), not uname.
+        val current = readActiveSlotKmi()
             ?: return KernelFlashFailed("Could not read the running kernel")
         val prepared = KernelFlasher.prepare(context, prefs)
             ?: return KernelFlashFailed("Could not download or extract the custom kernel")
@@ -2196,6 +2201,11 @@ class UpdaterThread(
                     listener.onUpdateProgress(this, ProgressType.CHECK, 0, 0)
 
                     if (action == Action.CHECK) {
+                        // Cache the REAL running kernel (active slot's boot, read
+                        // via root) so the UI and tracker don't depend on uname,
+                        // which SUSFS spoofs to the stock kernel. Best-effort.
+                        readActiveSlotKmi()?.let { prefs.currentKernelRelease = it.raw }
+
                         // Kernel tracking runs alongside every check, independent of
                         // the OTA result. It gates itself on its own interval and
                         // never throws.
