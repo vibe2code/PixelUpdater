@@ -315,4 +315,10 @@
     <!-- KMI guard Stage 3: pre-download early warning -->
     <string name="notification_kmi_early_warn_title">Update may need a different kernel</string>
     <string name="notification_kmi_early_warn_message">%1$s targets %2$s, but your kernel is %3$s. It will most likely be incompatible — update or flash a matching custom kernel before installing. (The guard will verify the exact KMI after it is applied.)</string>
+
+    <!-- Standalone kernel update action -->
+    <string name="home_action_update_kernel">Update kernel</string>
+    <string name="home_update_kernel_dialog_title">Update kernel?</string>
+    <string name="home_update_kernel_dialog_message">Flash %1$s into the current slot. The current boot image is backed up first. Reboot manually afterwards to apply.</string>
+    <string name="notification_kernel_updated_title">Kernel updated — reboot to apply</string>
 </resources>
