@@ -30,9 +30,11 @@ object GithubKernel {
     // "owner/name" with the characters GitHub actually allows in each segment.
     private val REPO_RE = Regex("""^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$""")
 
-    // Lines in a release body that call out a companion component version.
+    // Lines in a release body that call out a companion component version,
+    // e.g. "Updated KernelSU Next to v3.4.2" or "SUSFS v1.5.9". The lazy
+    // gap stays on one line so the version belongs to the named component.
     private val COMPONENT_RE = Regex(
-        """(KernelSU[\w -]*|SUSFS|susfs)\s*(?:to|=|:)?\s*v?(\d+(?:\.\d+)+)""",
+        """(KernelSU(?:\s+Next)?|SUSFS)\b[^\n]*?\bv?(\d+(?:\.\d+)+)""",
         RegexOption.IGNORE_CASE,
     )
 
