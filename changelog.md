@@ -1,3 +1,28 @@
+### 2026-12-24 v1.1.0-release
+
+Pixel Updater v1.1.0
+
+KMI-aware kernel guard for rooted Pixels running a custom kernel.
+
+- Install-time KMI guard: before an OTA's slot is switched, the new kernel's
+  KMI is compared with your current custom kernel; a confident mismatch is
+  rolled back (resetStatus), recorded as deferred, and you are notified, so
+  the phone never boots into an incompatible slot.
+- Pre-download early warning when the OTA's Android release likely mismatches
+  your kernel's KMI.
+- Optional kernel auto-flash into the inactive slot after an incompatible OTA
+  (off by default).
+- Standalone "Update kernel" action: download and flash a newer custom-kernel
+  release into the active slot without an OTA; the current boot image is backed
+  up first.
+- Kernel release tracking on GitHub (repository configurable) with notifications.
+- SUSFS-aware kernel detection: the running kernel is read from /proc/version
+  and the boot partition via root, not from uname (which SUSFS spoofs to the
+  stock kernel), so the guard works even when the custom kernel is hidden.
+
+READMEs document the kernel guard in Russian, Ukrainian and English.
+
+
 ### 2026-12-23 v1.0.0-release
 
 Первый релиз этой версии Pixel Updater для Google Pixel с root-доступом.
