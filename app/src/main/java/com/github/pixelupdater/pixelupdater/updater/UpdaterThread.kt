@@ -21,7 +21,9 @@ import android.ota.OtaPackageMetadata.OtaMetadata
 import android.util.Log
 import com.github.pixelupdater.pixelupdater.BuildConfig
 import com.github.pixelupdater.pixelupdater.LogLocation
+import com.github.pixelupdater.pixelupdater.Notifications
 import com.github.pixelupdater.pixelupdater.Preferences
+import com.github.pixelupdater.pixelupdater.R
 import com.github.pixelupdater.pixelupdater.extension.toSingleLineString
 import com.github.pixelupdater.pixelupdater.wrapper.ServiceManagerProxy
 import com.github.pixelupdater.pixelupdater.wrapper.SystemPropertiesProxy
@@ -1784,6 +1786,109 @@ class UpdaterThread(
         return true
     }
 
+    private enum class KernelFlashOutcome { SKIPPED, FLASHED, FAILED }
+
+    /**
+     * Stage 2: when enabled, flash the custom kernel into the inactive slot
+     * after a compatible OTA, so the new slot boots the custom kernel instead
+     * of the stock one the OTA wrote. Only runs when the inactive slot's KMI is
+     * confirmed compatible with the running kernel (so the fetched custom kernel
+     * matches). Off by default ([Preferences.kernelAutoFlash]).
+     */
+    private fun maybeAutoFlashKernel(): KernelFlashOutcome {
+        if (!prefs.kernelAutoFlash) {
+            return KernelFlashOutcome.SKIPPED
+        }
+        if (action != Action.INSTALL && action != Action.SWITCH_SLOT) {
+            return KernelFlashOutcome.SKIPPED
+        }
+
+        val current = KmiInfo.current()
+        val incoming = readInactiveSlotKmi()
+        if (current?.kmiKey == null || incoming?.kmiKey == null ||
+            !current.isCompatibleWith(incoming)) {
+            Log.w(TAG, "Auto-flash: inactive-slot KMI not confirmed compatible; skipping")
+            return KernelFlashOutcome.SKIPPED
+        }
+
+        Log.i(TAG, "Auto-flash: fetching custom kernel for ${incoming.kmiKey}")
+        val prepared = KernelFlasher.prepare(context, prefs)
+            ?: return KernelFlashOutcome.FAILED
+
+        val ok = try {
+            flashKernelToInactiveSlot(prepared.image, prepared.imageEntryName)
+        } catch (e: Exception) {
+            Log.e(TAG, "Auto-flash failed", e)
+            false
+        } finally {
+            try { File(context.cacheDir, "kernelflash").deleteRecursively() } catch (_: Exception) {}
+        }
+
+        return if (ok) {
+            prefs.lastKernelFlashedTag = prepared.release.tag
+            try {
+                Notifications(context).sendKmiNotification(
+                    Notifications.ID_KERNEL_FLASHED,
+                    R.string.notification_kernel_flashed_title,
+                    prepared.release.tag,
+                    prepared.release.url,
+                )
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to notify kernel flash", e)
+            }
+            KernelFlashOutcome.FLASHED
+        } else {
+            KernelFlashOutcome.FAILED
+        }
+    }
+
+    /**
+     * Write [image] (a raw/compressed kernel Image) into the inactive slot's
+     * boot partition with the module's magiskboot: unpack the slot's boot,
+     * swap the kernel, repack, and dd it back. Returns true on success.
+     */
+    private fun flashKernelToInactiveSlot(image: File, imageEntryName: String): Boolean {
+        if (!shellInit()) {
+            Log.w(TAG, "Root shell unavailable; cannot flash kernel")
+            return false
+        }
+        val slot = SystemPropertiesProxy.get("ro.boot.slot_suffix")
+        val target = if (slot == "_a") "_b" else "_a"
+        val boot = "/dev/block/by-name/boot$target"
+        val compressed = Regex("""\.(gz|lz4|lzma|xz|bz2)(-dtb)?$""", RegexOption.IGNORE_CASE)
+            .containsMatchIn(imageEntryName)
+
+        val result = Shell.cmd(
+            "cd $MAGISKBIN",
+            "cp \"${image.absolutePath}\" ./newkernel || exit 90",
+            // magiskboot repack re-applies the boot image's own kernel format,
+            // so hand it a raw image: decompress if the extracted entry was packed.
+            if (compressed)
+                "./magiskboot decompress ./newkernel ./newkernel.raw >/dev/null 2>&1 && mv -f ./newkernel.raw ./newkernel"
+            else "true",
+            "[ -e \"$boot\" ] || exit 91",
+            "./magiskboot unpack \"$boot\" >/dev/null 2>&1 || exit 92",
+            "cp -f ./newkernel ./kernel || exit 93",
+            "./magiskboot repack \"$boot\" ./new-boot.img >/dev/null 2>&1 || exit 94",
+            "blockdev --setrw \"$boot\" 2>/dev/null",
+            "dd if=./new-boot.img of=\"$boot\" bs=4096 >/dev/null 2>&1 || exit 95",
+            "./magiskboot cleanup >/dev/null 2>&1",
+            "rm -f ./newkernel ./new-boot.img ./kernel",
+            "echo FLASH_OK",
+        ).exec()
+
+        val ok = result.isSuccess && result.out.any { it.contains("FLASH_OK") }
+        Log.i(TAG, "Kernel flash to $boot: success=$ok (out=${result.out.takeLast(3)})")
+        if (!ok) {
+            return false
+        }
+
+        // Confirm the slot now reports a readable kernel after the swap.
+        val after = readInactiveSlotKmi()
+        Log.i(TAG, "Inactive slot KMI after flash: ${after?.display}")
+        return after != null
+    }
+
     @OptIn(ExperimentalStdlibApi::class)
     private fun setVbmetaFlags(flags: Byte): Boolean {
         val slot = SystemPropertiesProxy.get("ro.boot.slot_suffix")
@@ -2058,6 +2163,11 @@ class UpdaterThread(
                         if (maybeDeferIncompatibleKernel()) {
                             return
                         }
+                        if (maybeAutoFlashKernel() == KernelFlashOutcome.FAILED) {
+                            listener.onUpdateResult(this, KernelFlashFailed(
+                                "OTA installed, but flashing the custom kernel to the inactive slot failed"))
+                            return
+                        }
                         if (prefs.magiskPatch) {
                             if (!flashSecondSlot()) {
                                 listener.onUpdateResult(this, UpdatePatchFailed("Failed to Magisk patch inactive slot"))
@@ -2079,6 +2189,11 @@ class UpdaterThread(
                     }
                     UpdateEngineError.UPDATED_BUT_NOT_ACTIVE -> {
                         if (maybeDeferIncompatibleKernel()) {
+                            return
+                        }
+                        if (maybeAutoFlashKernel() == KernelFlashOutcome.FAILED) {
+                            listener.onUpdateResult(this, KernelFlashFailed(
+                                "OTA installed, but flashing the custom kernel to the inactive slot failed"))
                             return
                         }
                         Log.d(TAG, "Successfully completed upgrade, but not active")
@@ -2239,6 +2354,15 @@ class UpdaterThread(
         val currentKmi: String,
     ) : Result {
         override val isError = false
+    }
+
+    /**
+     * Stage 2: the OTA installed but auto-flashing the custom kernel into the
+     * inactive slot failed. The slot holds the stock kernel, so the user should
+     * flash the kernel manually or revert before switching/rebooting.
+     */
+    data class KernelFlashFailed(val errorMsg: String) : Result {
+        override val isError = true
     }
 
     enum class ProgressType {

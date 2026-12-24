@@ -62,6 +62,7 @@ class Preferences(context: Context) {
         const val PREF_KERNEL_REPO = "kernel_repo"
         const val PREF_KERNEL_CHECK_FREQUENCY = "kernel_check_frequency"
         const val PREF_KERNEL_STATUS_ROW = "kernel_status_row"
+        const val PREF_KERNEL_AUTO_FLASH = "kernel_auto_flash"
 
         /** Default GitHub repository (owner/name) of the custom kernel. */
         const val DEFAULT_KERNEL_REPO = "asdfmonster261/heybooboo-kernel"
@@ -99,6 +100,7 @@ class Preferences(context: Context) {
         private const val PREF_LATEST_KERNEL_TAG = "latest_kernel_tag"
         private const val PREF_KERNEL_UPDATE_NOTIFIED_TAG = "kernel_update_notified_tag"
         private const val PREF_SYSTEM_READY_NOTIFIED_KMI = "system_ready_notified_kmi"
+        private const val PREF_LAST_KERNEL_FLASHED_TAG = "last_kernel_flashed_tag"
     }
 
     private val prefs = PreferenceManager.getDefaultSharedPreferences(context)
@@ -355,6 +357,22 @@ class Preferences(context: Context) {
     var kernelCheckFrequency: String
         get() = prefs.getString(PREF_KERNEL_CHECK_FREQUENCY, "daily")!!
         set(value) = prefs.edit { putString(PREF_KERNEL_CHECK_FREQUENCY, value) }
+
+    /**
+     * Stage 2: whether to automatically flash the custom kernel into the
+     * inactive slot after a compatible OTA. Destructive, so off by default.
+     */
+    var kernelAutoFlash: Boolean
+        get() = prefs.getBoolean(PREF_KERNEL_AUTO_FLASH, false)
+        set(enabled) = prefs.edit { putBoolean(PREF_KERNEL_AUTO_FLASH, enabled) }
+
+    /** Tag of the kernel release last flashed by auto-flash, for display. */
+    var lastKernelFlashedTag: String?
+        get() = prefs.getString(PREF_LAST_KERNEL_FLASHED_TAG, null)
+        set(value) = prefs.edit {
+            if (value == null) remove(PREF_LAST_KERNEL_FLASHED_TAG)
+            else putString(PREF_LAST_KERNEL_FLASHED_TAG, value)
+        }
 
     /** Wall clock time of the last completed kernel repository query. */
     var lastKernelCheckAt: Long

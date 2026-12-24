@@ -300,4 +300,10 @@
     <string name="home_kernel_status_unknown">Невідомо</string>
     <string name="home_kernel_update_available">Доступне оновлення ядра: %1$s</string>
     <string name="home_kernel_deferred">OTA відкладено — потрібне ядро %1$s</string>
+
+    <!-- KMI guard Етап 2: авто-прошивка -->
+    <string name="pref_kernel_auto_flash_name">Авто-прошивка кастомного ядра</string>
+    <string name="pref_kernel_auto_flash_desc">Після сумісного OTA автоматично прошивати кастомне ядро в новий слот, щоб він завантажувався з вашим ядром, а не стоковим. Операція руйнівна — не вмикайте, якщо не розумієте ризик; спершу guard має підтвердити сумісність оновлення.</string>
+    <string name="notification_kernel_flashed_title">Кастомне ядро прошито в новий слот</string>
+    <string name="notification_kernel_flash_failed_title">Не вдалося прошити ядро</string>
 </resources>
