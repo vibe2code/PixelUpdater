@@ -9,6 +9,7 @@ import android.util.Log
 import com.github.pixelupdater.pixelupdater.BuildConfig
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -61,6 +62,9 @@ object GithubKernel {
     /** A component (e.g. KernelSU, SUSFS) and the version a release mentions. */
     data class Component(val name: String, val version: String)
 
+    /** A downloadable release asset. */
+    data class Asset(val name: String, val url: String)
+
     data class Release(
         val tag: String,
         val name: String?,
@@ -72,7 +76,24 @@ object GithubKernel {
         val kmi: KmiInfo,
         /** Companion components the release notes mention a version for. */
         val components: List<Component>,
-    )
+        /** Downloadable assets attached to the release. */
+        val assets: List<Asset>,
+    ) {
+        /**
+         * The AnyKernel3-style flashable zip (repacks the kernel into a boot
+         * image; SPL-agnostic), preferred over the fastboot `.img`. Returns
+         * `null` when the release has no suitable zip.
+         */
+        fun flashableZip(): Asset? {
+            val zips = assets.filter {
+                it.name.endsWith(".zip", ignoreCase = true) &&
+                    !it.name.endsWith(".zip.sig", ignoreCase = true)
+            }
+            // Prefer a zip whose name matches the tag; else the first zip.
+            return zips.firstOrNull { it.name.contains(tag, ignoreCase = true) }
+                ?: zips.firstOrNull()
+        }
+    }
 
     fun isValidRepo(repo: String): Boolean = REPO_RE.matches(repo.trim())
 
@@ -129,6 +150,12 @@ object GithubKernel {
 
         val components = r.body?.let { extractComponents(it) } ?: emptyList()
 
+        val assets = r.assets.mapNotNull { a ->
+            val n = a.name
+            val u = a.browser_download_url
+            if (n != null && u != null) Asset(n, u) else null
+        }
+
         return Release(
             tag = tag,
             name = r.name,
@@ -138,7 +165,58 @@ object GithubKernel {
             prerelease = r.prerelease,
             kmi = merged,
             components = components,
+            assets = assets,
         )
+    }
+
+    /**
+     * Download [url] to [dest] (overwriting). Follows GitHub's redirect to the
+     * CDN. Returns true on a complete download of a non-trivial file.
+     */
+    fun download(url: String, dest: File): Boolean {
+        var current = url
+        try {
+            // Follow up to a few redirects manually (GitHub -> codeload/S3).
+            for (hop in 0 until 5) {
+                val conn = (URL(current).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = TIMEOUT_MS
+                    readTimeout = 60_000
+                    instanceFollowRedirects = false
+                    setRequestProperty("User-Agent", "${BuildConfig.APPLICATION_ID}/${BuildConfig.VERSION_NAME}")
+                }
+                val code = conn.responseCode
+                if (code in 300..399) {
+                    val loc = conn.getHeaderField("Location")
+                    conn.disconnect()
+                    if (loc.isNullOrEmpty()) {
+                        Log.w(TAG, "Redirect without Location for $current")
+                        return false
+                    }
+                    current = loc
+                    continue
+                }
+                if (code != HttpURLConnection.HTTP_OK) {
+                    Log.w(TAG, "Download got HTTP $code for $current")
+                    conn.disconnect()
+                    return false
+                }
+                conn.inputStream.use { input ->
+                    dest.outputStream().use { output ->
+                        input.copyTo(output, 64 * 1024)
+                    }
+                }
+                conn.disconnect()
+                val ok = dest.length() > 1024
+                if (!ok) Log.w(TAG, "Downloaded file too small: ${dest.length()} bytes")
+                return ok
+            }
+            Log.w(TAG, "Too many redirects downloading $url")
+            return false
+        } catch (e: Exception) {
+            Log.w(TAG, "Download failed for $url", e)
+            return false
+        }
     }
 
     /** Pull "KernelSU Next v3.4.2", "SUSFS v1.5.9" style mentions from notes. */

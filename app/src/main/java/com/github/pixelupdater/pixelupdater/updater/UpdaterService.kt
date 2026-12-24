@@ -512,6 +512,17 @@ class UpdaterService : Service(), UpdaterThread.UpdaterThreadListener {
                 showSwitchSlot = false
                 showRevert = false
             }
+            is UpdaterThread.KernelFlashFailed -> {
+                channel = Notifications.CHANNEL_ID_FAILURE
+                onlyAlertOnce = false
+                titleResId = R.string.notification_kernel_flash_failed_title
+                message = result.errorMsg
+                showInstall = false
+                showRetry = false
+                showReboot = false
+                showSwitchSlot = false
+                showRevert = true
+            }
             UpdaterThread.UpdateMismatch, UpdaterThread.UpdateMismatchMagisk, UpdaterThread.UpdateMismatchVbmeta, UpdaterThread.UpdateMismatchRootUnavailable -> {
                 if (silenceForPeriodic) {
                     return

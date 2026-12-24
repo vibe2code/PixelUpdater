@@ -212,6 +212,14 @@
             app:useSimpleSummaryProvider="true"
             app:icon="@drawable/ic_notification_frequency"
             app:iconSpaceReserved="true" />
+
+        <SwitchPreferenceCompat
+            app:key="kernel_auto_flash"
+            app:defaultValue="false"
+            app:title="@string/pref_kernel_auto_flash_name"
+            app:summary="@string/pref_kernel_auto_flash_desc"
+            app:icon="@drawable/ic_automatic_reboot"
+            app:iconSpaceReserved="true" />
     </PreferenceCategory>
 
     <PreferenceCategory

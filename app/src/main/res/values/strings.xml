@@ -305,4 +305,10 @@
     <string name="home_kernel_status_unknown">Unknown</string>
     <string name="home_kernel_update_available">Kernel update available: %1$s</string>
     <string name="home_kernel_deferred">OTA deferred — needs kernel %1$s</string>
+
+    <!-- KMI guard Stage 2: auto-flash -->
+    <string name="pref_kernel_auto_flash_name">Auto-flash custom kernel</string>
+    <string name="pref_kernel_auto_flash_desc">After a compatible OTA, automatically flash the custom kernel into the new slot so it boots your kernel instead of stock. Destructive — leave off unless you understand the risk; the KMI guard must agree the update is compatible first.</string>
+    <string name="notification_kernel_flashed_title">Custom kernel flashed to new slot</string>
+    <string name="notification_kernel_flash_failed_title">Kernel flash failed</string>
 </resources>
