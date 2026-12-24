@@ -1889,6 +1889,53 @@ class UpdaterThread(
         return after != null
     }
 
+    /**
+     * Stage 3: pre-download/pre-apply early warning. During a check (before the
+     * multi-GB OTA is downloaded or applied), read the target OTA's Android
+     * release from its build fingerprint and compare it to the running kernel's
+     * KMI android release. A major Android bump almost always changes the KMI,
+     * so a mismatch is a strong early signal the custom kernel won't be
+     * compatible — notify now rather than after a full install. The exact KMI
+     * (incl. generation) is still confirmed post-apply by the Stage-1 guard.
+     */
+    private fun maybeWarnEarlyKmiMismatch(updates: List<CheckUpdateResult>) {
+        if (!prefs.kmiGuard) {
+            return
+        }
+        val target = updates.firstOrNull() ?: return
+        val otaRelease = KmiInfo.androidReleaseFromFingerprint(target.fingerprint) ?: return
+        val current = KmiInfo.current() ?: return
+        val currentRelease = current.androidRelease ?: return
+
+        if (otaRelease == currentRelease) {
+            // Same Android release -> same KMI line is likely; leave the exact
+            // check to the post-apply Stage-1 guard.
+            return
+        }
+        if (prefs.earlyKmiWarnedVersion == target.version) {
+            return
+        }
+
+        Log.w(TAG, "Pre-download: OTA ${target.version} targets android$otaRelease, " +
+            "running kernel is android$currentRelease -> likely KMI-incompatible")
+        try {
+            Notifications(context).sendKmiNotification(
+                Notifications.ID_KMI_EARLY_WARN,
+                R.string.notification_kmi_early_warn_title,
+                context.getString(
+                    R.string.notification_kmi_early_warn_message,
+                    target.version,
+                    "android$otaRelease",
+                    current.kmi ?: "android$currentRelease",
+                ),
+                null,
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to send early KMI warning", e)
+        }
+        prefs.earlyKmiWarnedVersion = target.version
+    }
+
     @OptIn(ExperimentalStdlibApi::class)
     private fun setVbmetaFlags(flags: Byte): Boolean {
         val slot = SystemPropertiesProxy.get("ro.boot.slot_suffix")
@@ -2118,6 +2165,7 @@ class UpdaterThread(
                             for ((index, update) in checkUpdateResult.available().withIndex()) {
                                 versions.add(UpdateAvailable(update.version, index))
                             }
+                            maybeWarnEarlyKmiMismatch(checkUpdateResult.available())
                             prefs.updateNotified = true
                             listener.onUpdateResults(this, versions)
                             return

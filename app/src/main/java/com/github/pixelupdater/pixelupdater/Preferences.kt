@@ -101,6 +101,7 @@ class Preferences(context: Context) {
         private const val PREF_KERNEL_UPDATE_NOTIFIED_TAG = "kernel_update_notified_tag"
         private const val PREF_SYSTEM_READY_NOTIFIED_KMI = "system_ready_notified_kmi"
         private const val PREF_LAST_KERNEL_FLASHED_TAG = "last_kernel_flashed_tag"
+        private const val PREF_EARLY_KMI_WARNED_VERSION = "early_kmi_warned_version"
     }
 
     private val prefs = PreferenceManager.getDefaultSharedPreferences(context)
@@ -372,6 +373,14 @@ class Preferences(context: Context) {
         set(value) = prefs.edit {
             if (value == null) remove(PREF_LAST_KERNEL_FLASHED_TAG)
             else putString(PREF_LAST_KERNEL_FLASHED_TAG, value)
+        }
+
+    /** OTA version the user was last warned about pre-download, to avoid repeats. */
+    var earlyKmiWarnedVersion: String?
+        get() = prefs.getString(PREF_EARLY_KMI_WARNED_VERSION, null)
+        set(value) = prefs.edit {
+            if (value == null) remove(PREF_EARLY_KMI_WARNED_VERSION)
+            else putString(PREF_EARLY_KMI_WARNED_VERSION, value)
         }
 
     /** Wall clock time of the last completed kernel repository query. */
