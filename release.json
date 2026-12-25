@@ -1,6 +1,6 @@
 {
-    "zipUrl": "https://github.com/vibe2code/PixelUpdater/releases/download/v1.1.0/PixelUpdater-v1.1.0-release.zip",
+    "zipUrl": "https://github.com/vibe2code/PixelUpdater/releases/download/v1.1.1/PixelUpdater-v1.1.1-release.zip",
     "changelog": "https://github.com/vibe2code/PixelUpdater/raw/update-links/changelog.md",
-    "version": "v1.1.0",
-    "versionCode": 16842752
+    "version": "v1.1.1",
+    "versionCode": 16843008
 }
