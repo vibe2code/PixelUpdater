@@ -6,44 +6,97 @@
 # Thus, we create a new context for pixelupdater and only give access to that
 # specific type. Magisk currently has no builtin way to modify seapp_contexts,
 # so we'll do it manually.
+#
+# Newer KernelSU kernels can hide SELinux changes ("SELinux Hide"). Every process
+# with an app UID is then told that types missing from the stock policy do not
+# exist. Zygote asks when it already runs under the UID of the app, so it cannot
+# enter pixelupdater_app and aborts every launch before any app code runs. In that
+# case, a domain from the stock policy gets the permissions instead:
+#
+# - factory_ota_app: Google's own OTA client, which can already use update_engine
+# - vzwomatrigger_app: a tiny carrier app, for builds without the former
 
 source "${0%/*}/boot_common.sh" /data/local/tmp/pixelupdater_selinux.log
 
-header Creating pixelupdater_app domain
+custom_domain=pixelupdater_app
+stock_domains="factory_ota_app vzwomatrigger_app"
 
-# Patch SELinux policy with enhanced error handling for QPR2 Beta2 compatibility
-policy_patch_success=false
-if "${mod_dir}"/pixelupdater_selinux -STd; then
-    policy_patch_success=true
-    echo "Success: SELinux policy patched with debug rules stripped"
-else
+# Ask the kernel about a domain the way zygote does: under an app UID
+probe_domain() {
+    setuidgid 19999:19999 /system/bin/sh -c \
+        "printf %s u:r:${1}:s0 > /sys/fs/selinux/context" 2>/dev/null
+}
+
+can_app_enter() {
+    if [ "${probe_usable}" = true ]; then
+        probe_domain "${1}"
+    else
+        grep -q "${1}" /sys/fs/selinux/policy 2>/dev/null
+    fi
+}
+
+# The feature can also be turned on later during boot, so its current state does
+# not matter, only whether the kernel has it.
+has_selinux_hide() {
+    case "$(/data/adb/ksud feature check selinux_hide 2>/dev/null)" in
+        supported|managed|forced) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+patch_policy() {
+    if "${mod_dir}"/pixelupdater_selinux -ST -D "${1}" -d; then
+        echo "Success: SELinux policy patched with debug rules stripped"
+        return 0
+    fi
+
     echo "Warning: SELinux policy patching failed with debug stripping, attempting fallback..."
     # Try without stripping audit rules in case that's causing issues
-    if "${mod_dir}"/pixelupdater_selinux -ST; then
-        policy_patch_success=true
+    if "${mod_dir}"/pixelupdater_selinux -ST -D "${1}"; then
         echo "Success: SELinux policy patched without debug stripping"
-    else
-        echo "Error: Both SELinux policy patch attempts failed"
-        echo "This may indicate incompatible Android version or corrupted policy"
-
-        # Try basic patch without any flags as last resort
-        if "${mod_dir}"/pixelupdater_selinux; then
-            policy_patch_success=true
-            echo "Success: SELinux policy patched with basic method"
-        else
-            echo "Fatal: All SELinux policy patch methods failed"
-        fi
+        return 0
     fi
+
+    echo "Error: Both SELinux policy patch attempts failed"
+    echo "This may indicate incompatible Android version or corrupted policy"
+    return 1
+}
+
+header Setting up the app domain
+
+probe_usable=false
+if probe_domain untrusted_app; then
+    probe_usable=true
+fi
+echo "Domain probe usable: ${probe_usable}"
+
+if has_selinux_hide; then
+    echo "The kernel can hide custom SELinux types, preferring a stock domain"
+    candidates="${stock_domains} ${custom_domain}"
+else
+    candidates="${custom_domain} ${stock_domains}"
 fi
 
-# Verify the policy was loaded successfully
-policy_verified=false
-if grep -q "pixelupdater_app" /sys/fs/selinux/policy 2>/dev/null; then
-    echo "Success: pixelupdater_app domain found in loaded policy"
-    policy_verified=true
+app_domain=
+for candidate in ${candidates}; do
+    # The patcher creates missing types, which must not happen for stock names
+    if [ "${candidate}" != "${custom_domain}" ] && ! can_app_enter "${candidate}"; then
+        echo "Skipping ${candidate}: not in the stock policy"
+        continue
+    fi
+
+    echo "Trying ${candidate}"
+    if patch_policy "${candidate}" && can_app_enter "${candidate}"; then
+        app_domain=${candidate}
+        break
+    fi
+    echo "Warning: apps cannot run as ${candidate}"
+done
+
+if [ -n "${app_domain}" ]; then
+    echo "Success: the app will run as ${app_domain}"
 else
-    echo "Warning: pixelupdater_app domain not found in loaded policy"
-    echo "This will cause app installation/runtime failures"
+    echo "Fatal: no usable domain for the app"
 fi
 
 # Additional verification and compatibility fixes
@@ -95,24 +148,24 @@ fi
 # we need Android's toybox version of cp.
 /system/bin/cp --preserve=a "${seapp_file}" "${mod_seapp_file}"
 
-# Only send the app to the pixelupdater_app domain if that domain really exists.
-# Otherwise zygote cannot switch to it and aborts every launch of the app before
-# any of its code runs. Without the entry, the app starts as a regular priv_app:
-# it cannot talk to update_engine, but it opens and can report the problem.
-if [ "${policy_verified}" = true ]; then
+# Only send the app to a domain that it can really enter. Otherwise zygote aborts
+# every launch of the app before any of its code runs. Without the entry, the app
+# starts as a regular priv_app: it cannot talk to update_engine, but it opens and
+# can report the problem.
+if [ -n "${app_domain}" ]; then
     cat >> "${mod_seapp_file}" << EOF
-user=_app isPrivApp=true name=${app_id} domain=pixelupdater_app type=app_data_file levelFrom=all
+user=_app isPrivApp=true name=${app_id} domain=${app_domain} type=app_data_file levelFrom=all
 EOF
 else
-    echo "Warning: Skipping seapp_contexts entry because pixelupdater_app is not in the policy"
+    echo "Warning: Skipping seapp_contexts entry because there is no usable domain"
 fi
 
 # Verify seapp_contexts was updated correctly
 echo "Verifying seapp_contexts update..."
-if grep -q "pixelupdater_app" "${mod_seapp_file}"; then
-    echo "Success: pixelupdater_app context found in seapp_contexts"
+if grep -q "name=${app_id} " "${mod_seapp_file}"; then
+    echo "Success: app entry found in seapp_contexts"
 else
-    echo "Error: pixelupdater_app context not found in seapp_contexts"
+    echo "Error: app entry not found in seapp_contexts"
 fi
 
 # Additional debugging for QPR2 Beta2
@@ -129,19 +182,15 @@ echo "- App ID: ${app_id}"
     echo "Build ID: ${build_id}"
     echo "SELinux status: $(getenforce 2>/dev/null || echo 'unknown')"
     echo "Policy version: $(cat /sys/fs/selinux/policyvers 2>/dev/null || echo 'unknown')"
-    echo "Policy patch success: ${policy_patch_success}"
-    echo "Policy verification: ${policy_verified}"
-    echo "pixelupdater_app domain check:"
-    if grep -q "pixelupdater_app" /sys/fs/selinux/policy 2>/dev/null; then
-        echo "  ✓ Found in policy"
-    else
-        echo "  ✗ NOT found in policy"
-        echo "  This is a CRITICAL failure - app will not work"
+    echo "Domain probe usable: ${probe_usable}"
+    echo "App domain: ${app_domain:-none}"
+    if [ -z "${app_domain}" ]; then
+        echo "  This is a CRITICAL failure - app cannot access update_engine"
     fi
     echo "seapp_contexts check:"
-    if [ -f "${mod_seapp_file}" ] && grep -q "pixelupdater_app" "${mod_seapp_file}"; then
+    if [ -f "${mod_seapp_file}" ] && grep -q "name=${app_id} " "${mod_seapp_file}"; then
         echo "  ✓ Found in seapp_contexts"
-        echo "  Entry: $(grep pixelupdater_app "${mod_seapp_file}")"
+        echo "  Entry: $(grep "name=${app_id} " "${mod_seapp_file}")"
     else
         echo "  ✗ NOT found in seapp_contexts"
     fi
