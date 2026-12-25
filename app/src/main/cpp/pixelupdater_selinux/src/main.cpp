@@ -35,6 +35,8 @@
 constexpr char SELINUX_POLICY_FILE[] = "/sys/fs/selinux/policy";
 constexpr char SELINUX_LOAD_FILE[]   = "/sys/fs/selinux/load";
 
+constexpr char DEFAULT_DOMAIN[] = "pixelupdater_app";
+
 enum class SELinuxResult
 {
     Changed,
@@ -727,7 +729,10 @@ static bool copy_avtab_rules(
             return false;
         }
 
-        if (result.created) {
+        // A type that already existed in the policy can have its own rule for
+        // the same key. Merge permissions into it, but never touch an existing
+        // type rule, whose data is a type value and not a set of permissions.
+        if (result.created || !(pair.first.specified & AVTAB_TYPE)) {
             if (pair.first.specified & AVTAB_XPERMS) {
                 auto array_size = sizeof(pair.second.xperms->perms)
                     / sizeof(pair.second.xperms->perms[0]);
@@ -758,13 +763,16 @@ static bool copy_avtab_rules(
 
 static bool apply_patches(
     policydb_t *pdb,
+    const std::string &domain,
     bool strip_no_audit,
     std::vector<std::string> &errors
 ) {
+    const std::string domain_uffd = domain + "_userfaultfd";
+
     const char *source_type = "untrusted_app";
     const char *source_uffd_type = "untrusted_app_userfaultfd";
-    const char *target_type = "pixelupdater_app";
-    const char *target_uffd_type = "pixelupdater_app_userfaultfd";
+    const char *target_type = domain.c_str();
+    const char *target_uffd_type = domain_uffd.c_str();
 
     auto source = find_type(pdb, source_type);
     if (!source) {
@@ -840,8 +848,8 @@ static bool apply_patches(
         }
     };
 
-    // At this point, pixelupdater_app should be identical to untrusted_app. Now, add
-    // the actual additional rules we need.
+    // At this point, the target domain can do everything untrusted_app can. Now,
+    // add the actual additional rules we need.
     printf("Applying hardened permissions for Pixel Updater...\n");
 
     // allow pixelupdater_app ota_package_file:dir rw_dir_perms;
@@ -903,6 +911,7 @@ static bool apply_patches(
 static bool patch_sepolicy(
     const std::string &source,
     const std::string &target,
+    const std::string &domain,
     bool strip_no_audit,
     std::vector<std::string> &errors
 ) {
@@ -923,7 +932,9 @@ static bool patch_sepolicy(
 
     printf("Policy version: %u\n", pdb.policyvers);
 
-    if (!apply_patches(&pdb, strip_no_audit, errors)) {
+    printf("App domain: %s\n", domain.c_str());
+
+    if (!apply_patches(&pdb, domain, strip_no_audit, errors)) {
         errors.push_back(format("%s: Failed to apply policy patches", source.c_str()));
         return false;
     }
@@ -946,9 +957,12 @@ static void usage(const char *program, FILE *stream)
             "  -t [TARGET], --target [TARGET]\n"
             "                        Target policy file\n"
             "  -T, --target-kernel   Load patched policy into kernel\n"
+            "  -D [DOMAIN], --domain [DOMAIN]\n"
+            "                        Domain to set up for the app. It is created if it\n"
+            "                        does not exist (default: %s)\n"
             "  -d, --strip-no-audit  Remove dontaudit/dontauditxperm rules\n"
             "  -h, --help            Display this help message\n",
-            program);
+            program, DEFAULT_DOMAIN);
 }
 
 int main(int argc, char *argv[])
@@ -956,18 +970,20 @@ int main(int argc, char *argv[])
     int opt;
     const char *source_file = nullptr;
     const char *target_file = nullptr;
+    const char *domain = DEFAULT_DOMAIN;
 
     static struct option long_options[] = {
         {"source",         required_argument, nullptr, 's'},
         {"source-kernel",  no_argument,       nullptr, 'S'},
         {"target",         required_argument, nullptr, 't'},
         {"target-kernel",  no_argument,       nullptr, 'T'},
+        {"domain",         required_argument, nullptr, 'D'},
         {"strip-no-audit", no_argument,       nullptr, 'd'},
         {"help",           no_argument,       nullptr, 'h'},
         {nullptr, 0, nullptr, 0},
     };
 
-    static const char short_options[] = "s:St:Tdh";
+    static const char short_options[] = "s:St:TD:dh";
 
     int long_index = 0;
     bool strip_no_audit = false;
@@ -989,6 +1005,10 @@ int main(int argc, char *argv[])
 
         case 'T':
             target_file = SELINUX_LOAD_FILE;
+            break;
+
+        case 'D':
+            domain = optarg;
             break;
 
         case 'd':
@@ -1021,7 +1041,7 @@ int main(int argc, char *argv[])
 
     std::vector<std::string> errors;
 
-    if (!patch_sepolicy(source_file, target_file, strip_no_audit, errors)) {
+    if (!patch_sepolicy(source_file, target_file, domain, strip_no_audit, errors)) {
         for (auto it = errors.rbegin(); it != errors.rend(); ++it) {
             fprintf(stderr, "Error: %s\n", it->c_str());
         }
